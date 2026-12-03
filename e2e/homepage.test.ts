@@ -29,6 +29,18 @@ test.describe("Homepage", () => {
     await expect(browseLink).toHaveAttribute("href", "/counters");
   });
 
+  test("places use cases before features and teams", async ({
+    page,
+  }) => {
+    await page.goto("/?landing");
+    const sections = page.locator(
+      "#how-it-works, #use-cases, #teams, #features",
+    );
+    await expect(sections).toHaveCount(4);
+    expect(await sections.evaluateAll((elements) => elements.map((el) => el.id)))
+      .toEqual(["how-it-works", "use-cases", "features", "teams"]);
+  });
+
   test("expands one use case at a time on desktop and mobile", async ({
     page,
   }) => {

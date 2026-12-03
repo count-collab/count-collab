@@ -137,7 +137,7 @@
     <p
       class="mb-4 inline-block rounded-full bg-blue-100 dark:bg-blue-900 px-4 py-1 text-sm font-medium text-blue-700 dark:text-blue-300 tracking-wide"
     >
-      Public counters &middot; No account needed &middot; Live updates
+      Public counters that update live, with no account needed
     </p>
     <h1
       class="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100 leading-tight"
@@ -196,7 +196,25 @@
     </div>
   </section>
 
-  <LandingCountingStory />
+  <LandingCountingStory>
+    <!-- USE CASES -->
+    <section id="use-cases" class="px-4 py-20 sm:py-24 max-w-6xl mx-auto">
+      <div class="text-center mb-16">
+        <h2
+          class="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-slate-100"
+        >
+          How Teams Use Count Collab
+        </h2>
+        <p
+          class="mt-4 text-lg text-slate-500 dark:text-slate-400 max-w-2xl mx-auto"
+        >
+          From fitness challenges to inventory tracking — see how teams and
+          communities use shared counters every day.
+        </p>
+      </div>
+      <UseCaseExplorer />
+    </section>
+  </LandingCountingStory>
 
   <!-- TEAMS -->
   <section id="teams" class="px-4 py-20 sm:py-24 max-w-6xl mx-auto">
@@ -274,25 +292,6 @@
       </div>
     </div>
   </section>
-
-  <!-- USE CASES -->
-  <section id="use-cases" class="px-4 py-20 sm:py-24 max-w-6xl mx-auto">
-    <div class="text-center mb-16">
-      <h2
-        class="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-slate-100"
-      >
-        How Teams Use Count Collab
-      </h2>
-      <p
-        class="mt-4 text-lg text-slate-500 dark:text-slate-400 max-w-2xl mx-auto"
-      >
-        From fitness challenges to inventory tracking — see how teams and
-        communities use shared counters every day.
-      </p>
-    </div>
-    <UseCaseExplorer />
-  </section>
-
   <!-- FAQ -->
   <section id="faq" class="px-4 py-20 sm:py-24 max-w-3xl mx-auto">
     <div class="text-center mb-12">

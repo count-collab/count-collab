@@ -1,4 +1,8 @@
 <script lang="ts">
+  import type { Snippet } from "svelte";
+
+  let { children }: { children?: Snippet } = $props();
+
   const steps = [
     {
       title: "Create",
@@ -202,6 +206,8 @@
     </div>
   </div>
 </section>
+
+{@render children?.()}
 
 <section id="features" class="features" aria-labelledby="features-heading">
   <div class="section-inner">
