@@ -655,6 +655,12 @@
           Rally your community around a shared counting goal and watch progress
           in real time.
         </p>
+        <a
+          href="/use-cases/community-goals"
+          class="mt-3 inline-block text-sm font-semibold text-blue-700 underline underline-offset-4 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300"
+        >
+          Explore community goals <span aria-hidden="true">&rarr;</span>
+        </a>
       </div>
       <div
         class="p-6 rounded-2xl bg-white dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 shadow-sm"

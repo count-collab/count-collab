@@ -155,6 +155,12 @@
             <strong>Perfect for:</strong> fundraisers, volunteer tracking, community
             milestones, group challenges
           </p>
+          <a
+            href="/use-cases/community-goals"
+            class="mt-4 inline-flex items-center gap-2 font-semibold text-emerald-800 underline decoration-emerald-300 underline-offset-4 hover:text-emerald-900 dark:text-emerald-300 dark:decoration-emerald-700 dark:hover:text-emerald-200"
+          >
+            Set up a community goal <span aria-hidden="true">&rarr;</span>
+          </a>
         </div>
       </div>
     </div>

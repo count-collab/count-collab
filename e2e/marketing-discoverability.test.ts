@@ -139,6 +139,67 @@ test.describe("Marketing discoverability without JavaScript", () => {
     }
   });
 
+  test("makes the community-goals guide discoverable and actionable", async ({
+    page,
+  }) => {
+    for (const path of ["/", "/features", "/use-cases"]) {
+      await page.goto(path);
+      await expect(
+        page.locator('main a[href="/use-cases/community-goals"]').first(),
+      ).toBeVisible();
+    }
+
+    await page.goto("/use-cases/community-goals?source=test");
+    await expect(page).toHaveTitle(
+      "Community Goal Counter: Track Shared Progress | Count Collab",
+    );
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      /\/use-cases\/community-goals$/,
+    );
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+      "content",
+      /milestones/,
+    );
+    const main = page.locator("main");
+    await expect(main).toContainText("enable counter goals");
+    await expect(main).toContainText("public progress, selected contributors");
+    await expect(main).toContainText("can be forwarded");
+    await expect(main).toContainText("not an automatic combined total");
+    await expect(
+      main.getByRole("link", { name: "Create a goal counter" }).first(),
+    ).toHaveAttribute("href", "/login?redirectTo=%2Fcreate%3Ftype%3Dcounter");
+    const callToAction = main.getByRole("heading", {
+      name: "Give your next milestone a shared count.",
+    });
+    for (const width of [375, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(callToAction).toBeVisible();
+    }
+  });
+
+  test("uses consistent use-case link colors in light and dark themes", async ({
+    page,
+  }) => {
+    await page.goto("/use-cases");
+    const tallyLink = page.locator('main a[href="/tally-counter"]');
+    const goalLink = page.locator('main a[href="/use-cases/community-goals"]');
+
+    for (const dark of [false, true]) {
+      await page.evaluate((enabled) => {
+        document.documentElement.classList.toggle("dark", enabled);
+      }, dark);
+      const color = await tallyLink.evaluate(
+        (element) => getComputedStyle(element).color,
+      );
+      await expect(goalLink).toHaveCSS("color", color);
+      const decoration = await tallyLink.evaluate(
+        (element) => getComputedStyle(element).textDecorationColor,
+      );
+      await expect(goalLink).toHaveCSS("text-decoration-color", decoration);
+    }
+  });
+
   for (const path of ["/", "/features"]) {
     test(`qualifies history and private access on ${path}`, async ({
       page,

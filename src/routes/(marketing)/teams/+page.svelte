@@ -221,7 +221,8 @@
         <p class="mt-6 max-w-md text-sm leading-relaxed text-slate-400">
           Team pages are private, and new team counters and dashboards default
           to private. Individual resource visibility and share links can grant
-          access beyond the team.
+          access beyond the team. A dashboard does not grant access to private
+          counters owned outside the team.
         </p>
       </div>
       <div class="border-t border-slate-700">
