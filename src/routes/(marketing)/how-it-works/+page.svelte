@@ -4,7 +4,7 @@
 
 <MetaTags
   title="How It Works — Count Collab"
-  description="Learn how to create a shared counter, share the link, collaborate in real time, and organize counters into dashboards — all in under a minute."
+  description="Create a public counter without an account. Sign in for private or public read-only counters and dashboards. Learn about sharing, access, and counting limits."
   path="/how-it-works"
 />
 
@@ -46,7 +46,9 @@
           Choose <strong>public</strong> (anyone can view and change the count),
           <strong>public read-only</strong> (anyone can view; members with
           counting access can change it), or <strong>private</strong> (members can
-          access). No account required for public counters — start counting in seconds.
+          access according to their roles, as can valid private-link holders). Public
+          counters do not require an account. Sign in to create public read-only or
+          private counters.
         </p>
       </div>
     </div>
@@ -71,8 +73,10 @@
           Every counter gets a unique URL you can share with anyone. Copy the
           link and send it via email, messaging apps, or social media. For
           private counters, a valid share-token link grants access to view and
-          change the count, even without signing in. Sharing the link grants
-          access.
+          change the count, even without signing in. Forwarding the link grants
+          the same viewing and counting access, not management permissions.
+          Regenerating it invalidates the old link and removes followers;
+          separately granted counter or team membership access is unchanged.
         </p>
       </div>
     </div>
@@ -96,9 +100,15 @@
         <p class="mt-3 text-slate-600 dark:text-slate-400 leading-relaxed">
           Anyone can change a public counter; members with counting access can
           change public read-only counters. Private counters are accessible to
-          members and anyone with a valid share-token link, who can change the
-          count. Each counter counts up or down as configured. Updates sync
-          instantly so everyone sees changes as they happen.
+          authorized members according to their roles, or anyone with a valid
+          share-token link who can view and change the count. Each counter
+          counts up, down, or both as configured. Accepted updates sync live for
+          connected viewers. Cooldowns and other counting limits still apply;
+          see the <a
+            href="/faq"
+            class="text-blue-600 underline underline-offset-4 dark:text-blue-400"
+            >FAQ</a
+          > for default timings and anonymous-counter retention.
         </p>
       </div>
     </div>
@@ -119,10 +129,11 @@
           Organize with Dashboards
         </h2>
         <p class="mt-3 text-slate-600 dark:text-slate-400 leading-relaxed">
-          As you create more counters, group them into dashboards for a clear,
+          Sign in to create a dashboard and group counters for a clear,
           organized overview. Drag and drop to reorder, add or remove counters
           anytime, and share the dashboard link with your team. Dashboards
           support member roles too, so you can control who can edit the layout.
+          Each counter keeps its own counting and visibility permissions.
         </p>
       </div>
     </div>

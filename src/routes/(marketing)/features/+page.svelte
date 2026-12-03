@@ -40,11 +40,10 @@
           Real-Time Sync
         </h2>
         <p class="mt-2 text-slate-600 dark:text-slate-400 leading-relaxed">
-          Every change syncs instantly across all connected devices using
-          WebSocket technology (Socket.IO). When someone changes a counter,
-          every other person viewing it sees the update immediately — no manual
-          refresh needed. Whether you're tracking attendance in real time or
-          collaborating on a team goal, everyone is always on the same page.
+          Accepted count changes update live for connected viewers with access
+          using WebSocket technology (Socket.IO), without a manual refresh.
+          Counting permissions, direction, cooldowns, and other rate limits
+          still apply; live synchronization does not mean unlimited rapid taps.
         </p>
       </div>
     </div>
@@ -68,7 +67,10 @@
           Each counter gets a unique URL. Anyone with a public counter link can
           view and change the count in its configured direction. For private
           counters, a valid share-token link grants access to view and change
-          the count, even without signing in.
+          the count, even without signing in. Forwarding it grants the same
+          access, not permission to edit settings or manage members.
+          Regenerating the link invalidates the old link and removes followers;
+          separately granted counter or team membership access is unchanged.
         </p>
       </div>
     </div>
@@ -92,8 +94,10 @@
           Group related counters into custom dashboards for a clear, organized
           overview. Dashboards support drag-and-drop reordering, member
           management with role-based access, and can be shared with your team.
-          Perfect for tracking multiple metrics in one place — like monitoring
-          event stations, team KPIs, or project milestones.
+          Sign in to create a dashboard. Counter-level permissions still apply
+          to each counter inside it. Useful for tracking multiple metrics in one
+          place — like monitoring event stations, team KPIs, or project
+          milestones.
         </p>
       </div>
     </div>
@@ -122,7 +126,9 @@
           the team owns, so permissions stay consistent. Invite members by username
           or share a join link with a role of your choice, move your existing counters
           and dashboards into a team whenever you like, and keep things private: team
-          counters start out private and team pages are only visible to members.
+          counters start out private and team pages are only visible to members. Individual
+          resource visibility and private share links can grant access beyond the
+          team.
         </p>
         <a
           href="/teams"
@@ -149,11 +155,12 @@
           Activity History
         </h2>
         <p class="mt-2 text-slate-600 dark:text-slate-400 leading-relaxed">
-          Every counter maintains a complete activity log showing who made each
-          change and when. Trace back through increments and decrements to
-          understand how a count evolved over time. Activity entries are
-          timestamped and attributed to users, giving you full accountability
-          and transparency.
+          Review up to 20 of the most recent count changes and their timestamps
+          on the counter page. Usernames are shown when available; otherwise
+          entries show "Someone". Changes made without signing in are not
+          attributed to a named contributor. The display limit does not delete
+          older stored changes, but the current view is not full-history
+          browsing.
         </p>
       </div>
     </div>
@@ -203,7 +210,9 @@
           (anyone can view; members with counting access can change it), and
           <strong>private</strong> (members can access; anyone with a valid share-token
           link can also view and change the count without signing in). Sharing that
-          link grants access. Each counter can be configured to count up or down.
+          link grants access, including when it is forwarded. Private does not mean
+          team members only. Sign in to create public read-only or private counters.
+          Each counter can count up, down, or both as configured.
         </p>
       </div>
     </div>
@@ -221,13 +230,14 @@
       </div>
       <div>
         <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">
-          No Account Required
+          Public Counting, No Account
         </h2>
         <p class="mt-2 text-slate-600 dark:text-slate-400 leading-relaxed">
           Create and use public counters without an account. Signing in is
-          required to create or manage private counters, use member roles,
-          personal dashboards, or teams. Recipients with a valid private-counter
-          share link can access it without signing in.
+          required to create public read-only or private counters, manage
+          settings and members, create dashboards, or create and join teams.
+          Recipients with a valid private-counter share link can access it
+          without signing in.
         </p>
       </div>
     </div>

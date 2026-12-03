@@ -15,6 +15,9 @@
 
   const { data }: { data: PageData } = $props();
 
+  const description =
+    "Free shared counters with live updates. Public counting needs no account. Sign in for private counter management, teams, dashboards, and member roles.";
+
   const teamHighlights = [
     {
       icon: "people-outline",
@@ -80,8 +83,7 @@
         "@type": "WebApplication",
         name: "Count Collab",
         url: "https://count-collab.cc",
-        description:
-          "Free real-time collaborative counter platform. Create counters, share the link, and count together instantly.",
+        description,
         applicationCategory: "Productivity",
         operatingSystem: "All",
         offers: {
@@ -107,7 +109,7 @@
 
 <MetaTags
   title="Count Collab — Free Real-Time Shared Counters for Teams & Friends"
-  description="Create counters, share the link, and count together in real time. Free collaborative counter platform with dashboards, teams, activity history, and member roles. No sign-up required."
+  {description}
   path="/"
 />
 
@@ -231,7 +233,8 @@
         <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">
           Choose public (anyone can view and change the count), public read-only
           (anyone can view; members with counting access can change it), or
-          private (members can access).
+          private (authorized members and valid private-link holders can
+          access). Sign in to create public read-only or private counters.
         </p>
       </div>
       <div
@@ -257,6 +260,8 @@
         <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">
           Share the counter URL. For private counters, a valid share-token link
           grants access to view and change the count, even without signing in.
+          Forwarding that link grants the same access, not management
+          permissions.
         </p>
       </div>
       <div
@@ -283,7 +288,8 @@
           Who can change the count depends on visibility: anyone for public,
           members with counting access for public read-only, and members with
           counting access or anyone with a valid share-token link for private.
-          Each counter counts up or down as configured; changes sync instantly.
+          Each counter counts up, down, or both as configured. Accepted changes
+          sync live; cooldowns and other counting limits still apply.
         </p>
       </div>
       <div
@@ -308,7 +314,7 @@
         </h3>
         <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">
           Group related counters into dashboards for a clear, organized
-          overview.
+          overview. Sign in to create a dashboard.
         </p>
       </div>
     </div>
@@ -329,8 +335,8 @@
         <p
           class="mt-4 text-lg text-slate-500 dark:text-slate-400 max-w-2xl mx-auto"
         >
-          A full-featured platform designed for seamless real-time collaboration
-          — from flexible counter types to developer-friendly tools.
+          Shared counters with live updates, organized dashboards, and
+          role-based access for teams.
         </p>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -350,8 +356,8 @@
             Real-Time Sync
           </h3>
           <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">
-            Every change syncs instantly across all devices via WebSocket. No
-            refresh needed — always up to date.
+            Accepted changes update live for connected viewers with access.
+            Cooldowns and other counting limits still apply.
           </p>
         </div>
         <div
@@ -391,7 +397,7 @@
           </h3>
           <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">
             Group related counters into custom dashboards for organized,
-            at-a-glance tracking.
+            at-a-glance tracking. Creating a dashboard requires an account.
           </p>
         </div>
         <div
@@ -410,8 +416,8 @@
             Activity History
           </h3>
           <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">
-            See who changed what and when with a complete activity log for every
-            counter.
+            Review recent count changes and timestamps. Usernames appear when
+            available; unnamed changes are shown as "Someone".
           </p>
         </div>
         <div
@@ -448,8 +454,9 @@
             Public &amp; Private
           </h3>
           <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">
-            Control visibility: public for everyone, read-only for viewing, or
-            private for your team only.
+            Public counters allow counting by anyone. Public read-only counters
+            restrict counting to authorized members. Private counters allow
+            authorized members and valid private-link holders.
           </p>
         </div>
         <div
@@ -465,13 +472,14 @@
             ></ion-icon>
           </div>
           <h3 class="font-bold text-slate-900 dark:text-slate-100">
-            No Account Required
+            Public Counting, No Account
           </h3>
           <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">
             Create and use public counters without an account. Signing in is
-            required to create or manage private counters, use member roles,
-            personal dashboards, or teams. Recipients with a valid
-            private-counter share link can access it without signing in.
+            required to create public read-only or private counters, manage
+            settings and members, create dashboards, or create and join teams.
+            Recipients with a valid private-counter share link can access it
+            without signing in.
           </p>
         </div>
         <div
@@ -737,7 +745,8 @@
         Ready to Start Counting?
       </h2>
       <p class="mt-4 text-lg text-slate-500 dark:text-slate-400">
-        Create your first counter in seconds — no sign-up required.
+        Create a public counter without signing up. Sign in for private counter
+        management, teams, and dashboards.
       </p>
       <div class="mt-8 flex flex-wrap gap-4 justify-center">
         <a
