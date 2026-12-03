@@ -77,6 +77,9 @@ test.describe("Homepage", () => {
   }) => {
     await page.goto("/?landing");
     const indicator = page.locator("#use-cases details:not([open]) .indicator").first();
+    const compactTitle = page
+      .locator("#use-cases details:not([open]) .compact-title")
+      .first();
 
     for (const width of [1440, 375]) {
       await page.setViewportSize({ width, height: 900 });
@@ -87,6 +90,14 @@ test.describe("Homepage", () => {
       if (!circle || !icon) throw new Error("Expand indicator is not visible");
       expect(icon.x + icon.width / 2).toBeCloseTo(circle.x + circle.width / 2);
       expect(icon.y + icon.height / 2).toBeCloseTo(circle.y + circle.height / 2);
+      if (width > 767) {
+        const title = await compactTitle.boundingBox();
+        expect(title).not.toBeNull();
+        if (!title) throw new Error("Collapsed card title is not visible");
+        expect(title.x + title.width / 2).toBeCloseTo(
+          circle.x + circle.width / 2,
+        );
+      }
     }
   });
 
@@ -104,7 +115,7 @@ test.describe("Homepage", () => {
         if (!(await card.evaluate((element) => element.hasAttribute("open")))) {
           await card.locator("summary").click();
         }
-        const heading = await card.locator("h3").boundingBox();
+        const heading = await card.locator(".expanded-title").boundingBox();
         const description = await card.locator("p").boundingBox();
         if (!heading || !description) throw new Error("Card text is not visible");
         const gap = description.y - (heading.y + heading.height);
@@ -112,6 +123,40 @@ test.describe("Homepage", () => {
         expect(gap).toBeLessThanOrEqual(16);
       }
     }
+  });
+
+  test("keeps description wrapping stable while a desktop card expands", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/?landing");
+    const card = page.locator("#use-cases details").nth(1);
+    const description = card.locator("p");
+    const widthBefore = await description.evaluate(
+      (element) => getComputedStyle(element).width,
+    );
+
+    await card.locator("summary").click();
+    const widthDuring = await description.evaluate((element) => {
+      const transition = element
+        .closest("details")
+        ?.getAnimations()
+        .find(
+          (animation): animation is CSSTransition =>
+            animation instanceof CSSTransition &&
+            animation.transitionProperty === "flex-grow",
+        );
+      transition?.pause();
+      if (transition) transition.currentTime = 225;
+      return getComputedStyle(element).width;
+    });
+
+    expect(widthDuring).toBe(widthBefore);
+    await expect(description).toBeVisible();
+    expect(
+      await description.evaluate((element) => element.getBoundingClientRect().width),
+    ).toBeCloseTo(Number.parseFloat(widthBefore));
   });
 
   test("animates mobile cards vertically unless reduced motion is requested", async ({
