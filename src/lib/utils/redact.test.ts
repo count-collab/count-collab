@@ -34,35 +34,37 @@ describe("redactSearch", () => {
 });
 
 describe("sanitizeCaptureResult (PostHog before_send)", () => {
-  it("strips tokens from URL and referrer properties", () => {
+  it("removes queries, fragments, titles and resource slugs from analytics", () => {
     const event = {
       event: "$pageview",
       properties: {
-        $current_url: "https://x.test/c/1?token=secret&a=1",
+        $current_url: "https://x.test/c/1/private-title?redirectTo=%2Ft%2F1%3Ftoken%3Dsecret",
         $referrer: "https://x.test/t/1/join?token=secret",
         $initial_referrer: "https://x.test/?token=secret",
         $initial_current_url: "https://x.test/?token=secret",
         $pathname: "/c/1",
         $referring_domain: "x.test",
         $browser: "Chrome",
+        $title: "private-title",
       },
     };
 
     const result = sanitizeCaptureResult(event);
 
     expect(result?.properties.$current_url).toBe(
-      `https://x.test/c/1?token=${REDACTED}&a=1`,
+      "https://x.test/c/1",
     );
     expect(result?.properties.$referrer).toBe(
-      `https://x.test/t/1/join?token=${REDACTED}`,
+      "https://x.test/t/1/join",
     );
     expect(result?.properties.$initial_referrer).toBe(
-      `https://x.test/?token=${REDACTED}`,
+      "https://x.test/",
     );
     expect(result?.properties.$initial_current_url).toBe(
-      `https://x.test/?token=${REDACTED}`,
+      "https://x.test/",
     );
     expect(result?.properties.$browser).toBe("Chrome");
+    expect(result?.properties.$title).toBeUndefined();
     expect(JSON.stringify(result)).not.toContain("secret");
   });
 
@@ -76,13 +78,13 @@ describe("sanitizeCaptureResult (PostHog before_send)", () => {
       },
     });
 
-    expect(result?.$set?.$current_url).toBe(`https://x.test/?token=${REDACTED}`);
+    expect(result?.$set?.$current_url).toBe("https://x.test/");
     expect(result?.$set?.name).toBe("n");
     expect(result?.$set_once?.$initial_current_url).toBe(
-      `https://x.test/?code=${REDACTED}`,
+      "https://x.test/",
     );
     expect(result?.$set_once?.$initial_referrer).toBe(
-      `https://x.test/?state=${REDACTED}`,
+      "https://x.test/",
     );
   });
 

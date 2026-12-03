@@ -25,6 +25,14 @@
     errorParam ? (errorMessages[errorParam] ?? errorMessages.Default) : null,
   );
 
+  $effect(() => {
+    if (errorParam) {
+      posthog.capture("sign_in_failed", {
+        reason: Object.hasOwn(errorMessages, errorParam) ? errorParam : "Default",
+      });
+    }
+  });
+
   const providers = [
     {
       id: "google",
@@ -75,7 +83,7 @@
       <button
         type="button"
         onclick={() => {
-          posthog.capture("user_signed_in", { provider: provider.id });
+          posthog.capture("sign_in_started", { provider: provider.id });
           signIn(provider.id, { callbackUrl });
         }}
         class="w-full flex items-center justify-center gap-3 rounded-lg px-5 py-3 font-semibold transition {provider.bg} {provider.text}"

@@ -100,7 +100,6 @@ export const handleError: HandleServerError = async ({
       // Raw messages can embed URLs with share tokens, so only the error class is sent.
       error: error instanceof Error ? error.name : "UnknownError",
       status,
-      message,
     },
   });
   return { message, status };

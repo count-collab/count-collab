@@ -13,7 +13,7 @@ export function redactSearch(search: string): string | undefined {
   return search ? redactUrl(search) : undefined;
 }
 
-const URL_LIKE_KEY = /url|referrer|referring_domain|pathname/i;
+const URL_LIKE_KEY = /url|referrer|pathname/i;
 
 type PropertyBag = Record<string, unknown>;
 
@@ -21,8 +21,16 @@ function scrubBag(bag: unknown): void {
   if (!bag || typeof bag !== "object") return;
   const target = bag as PropertyBag;
   for (const [key, value] of Object.entries(target)) {
+    if (key === "$title" || key === "$initial_title") {
+      delete target[key];
+      continue;
+    }
     if (typeof value === "string" && URL_LIKE_KEY.test(key)) {
-      target[key] = redactUrl(value);
+      const path = value.split(/[?#]/, 1)[0];
+      target[key] = path.replace(
+        /(\/(?:c|t)\/[^/]+)\/(?!join(?:\/|$))[^/]+/,
+        "$1",
+      );
     }
   }
 }

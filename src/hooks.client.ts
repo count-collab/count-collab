@@ -9,6 +9,12 @@ export async function init() {
     ui_host: "https://eu.posthog.com",
     defaults: "2026-01-30",
     cookieless_mode: "always",
+    autocapture: true,
+    save_campaign_params: false,
+    rageclick: false,
+    capture_dead_clicks: false,
+    capture_heatmaps: false,
+    disable_session_recording: true,
     capture_exceptions: true,
     before_send: sanitizeCaptureResult,
   });
@@ -22,7 +28,6 @@ export const handleError: HandleClientError = async ({
   posthog.capture("client_error", {
     error_name: error instanceof Error ? error.name : "UnknownError",
     status,
-    ...(status >= 400 && status < 500 ? { message } : {}),
   });
   return { message, status };
 };

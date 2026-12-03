@@ -1,4 +1,5 @@
 <script lang="ts">
+  import posthog from "posthog-js";
   import FullscreenOverlay from "$lib/components/FullscreenOverlay.svelte";
   import RoleDialog from "$lib/components/RoleDialog.svelte";
   import {
@@ -122,6 +123,10 @@
   async function copyShareLink() {
     try {
       await navigator.clipboard.writeText(shareUrl);
+      posthog.capture("share_link_copied", {
+        resource_type: type,
+        resource_id: entityId,
+      });
       copySuccess = true;
       setTimeout(() => (copySuccess = false), 2000);
     } catch {
@@ -155,6 +160,11 @@
         return;
       }
 
+      posthog.capture("invitation_sent", {
+        resource_type: type,
+        resource_id: entityId,
+        role: inviteRole,
+      });
       inviteSuccess = `Invited ${inviteUsername} as ${getRoleLabel(inviteRole)}`;
       inviteUsername = "";
       onupdate();

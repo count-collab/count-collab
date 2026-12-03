@@ -7,12 +7,14 @@ import {
 } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockGoto, mockPage, fetchMock } = vi.hoisted(() => ({
+const { mockGoto, mockPage, fetchMock, capture } = vi.hoisted(() => ({
   mockGoto: vi.fn(async () => {}),
   mockPage: { url: new URL("http://localhost/t/team-1/join?token=tok-123") },
   fetchMock: vi.fn(),
+  capture: vi.fn(),
 }));
 
+vi.mock("posthog-js", () => ({ default: { capture } }));
 vi.mock("$app/navigation", () => ({ goto: mockGoto }));
 
 vi.mock("$app/stores", async () => {
@@ -82,6 +84,22 @@ describe("Team join page", () => {
       expect(mockGoto).toHaveBeenCalledWith("/t/team-1/the-crew", {
         invalidateAll: true,
       });
+      expect(capture).toHaveBeenCalledWith("team_joined", {
+        team_id: "team-1",
+        method: "link",
+      });
+      expect(JSON.stringify(capture.mock.calls)).not.toContain("tok-123");
+    });
+
+    it("does not report a new join if another request already joined the team", async () => {
+      fetchMock.mockResolvedValue({
+        ok: true,
+        json: async () => ({ alreadyMember: true }),
+      });
+      renderPage();
+      await fireEvent.click(screen.getByRole("button", { name: "Join team" }));
+      await waitFor(() => expect(mockGoto).toHaveBeenCalledOnce());
+      expect(capture).not.toHaveBeenCalled();
     });
 
     it.each([

@@ -23,6 +23,7 @@ import { untrack } from "svelte";
   import { onCounterUpdated } from "$lib/stores/counters";
   import { rateLimit } from "$lib/stores/ratelimit";
   import { subscribeRoom } from "$lib/stores/socket";
+  import { failureCategory } from "$lib/utils/analytics";
   import { resolveRoomToken } from "$lib/utils/socket-rooms";
   import type { PageData } from "./$types";
 
@@ -157,17 +158,20 @@ import { untrack } from "svelte";
     if (isIncrementing) return;
 
     if (!data.canIncrement) {
+      posthog.capture("counter_change_failed", { entry_point: "counter", reason: "permission" });
       errorMessage = incrementUnavailableMessage;
       return;
     }
 
     if ($rateLimit.isLimited) {
+      posthog.capture("counter_change_failed", { entry_point: "counter", reason: "rate_limit" });
       errorMessage = `Please wait ${$rateLimit.retryAfterSeconds}s before incrementing again.`;
       return;
     }
 
     isIncrementing = true;
     errorMessage = null;
+    let responseReceived = false;
 
     try {
       let incrementUrl = `/api/counters/${data.counter.id}`;
@@ -189,8 +193,13 @@ import { untrack } from "svelte";
               body: JSON.stringify({ amount: delta }),
             };
       const response = await fetch(incrementUrl, fetchOptions);
+      responseReceived = true;
 
       if (!response.ok) {
+        posthog.capture("counter_change_failed", {
+          entry_point: "counter",
+          reason: failureCategory(response.status),
+        });
         const body = await response.json();
 
         if (response.status === 429) {
@@ -211,16 +220,23 @@ import { untrack } from "svelte";
         cooldownSeconds: number;
         username?: string | null;
         amount?: number;
+        reachedGoalIds?: number[];
       } = await response.json();
       optimisticCount = result.count;
       optimisticUpdatedAt = result.updatedAt;
       fireworkTrigger++;
       addFloatingUsername(result.username, result.amount);
-      posthog.capture("counter_incremented", {
+      posthog.capture("counter_changed", {
         counter_id: data.counter.id,
-        delta,
-        new_count: result.count,
+        direction: delta > 0 ? "increment" : "decrement",
+        entry_point: "counter",
       });
+      for (const goalId of result.reachedGoalIds ?? []) {
+        posthog.capture("goal_reached", {
+          counter_id: data.counter.id,
+          goal_id: goalId,
+        });
+      }
       if (result.cooldownSeconds > 0) {
         cooldownDuration = result.cooldownSeconds;
         rateLimit.setLimit(`/c/${data.counter.id}`, result.cooldownSeconds);
@@ -229,6 +245,12 @@ import { untrack } from "svelte";
       optimisticCount = null;
       optimisticUpdatedAt = null;
     } catch {
+      if (!responseReceived) {
+        posthog.capture("counter_change_failed", {
+          entry_point: "counter",
+          reason: "network",
+        });
+      }
       errorMessage = "Network error. Please try again.";
     } finally {
       isIncrementing = false;

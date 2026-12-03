@@ -1,4 +1,5 @@
 <script lang="ts">
+  import posthog from "posthog-js";
   import {
     afterNavigate,
     goto,
@@ -275,6 +276,11 @@
       inviteError = result.error;
       return;
     }
+    posthog.capture("team_invitation_submitted", {
+      resource_type: "team",
+      resource_id: teamId,
+      role: inviteRole,
+    });
     inviteSuccess = "If this user exists, they will receive an invitation";
     inviteUsername = "";
     await invalidateAll();
@@ -356,6 +362,7 @@
   async function copyJoinLink() {
     try {
       await navigator.clipboard.writeText(joinUrl);
+      posthog.capture("share_link_copied", { resource_type: "team", resource_id: teamId });
       copySuccess = true;
       setTimeout(() => (copySuccess = false), 2000);
     } catch {

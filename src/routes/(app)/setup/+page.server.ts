@@ -50,11 +50,7 @@ export const actions: Actions = {
     const posthog = getPostHogClient();
     posthog.capture({
       distinctId: session.user.id,
-      event: "user_signed_up",
-      properties: {
-        username,
-        $set: { username },
-      },
+      event: "setup_completed",
     });
     await posthog.flush();
 
