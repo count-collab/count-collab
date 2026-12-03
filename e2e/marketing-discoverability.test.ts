@@ -200,36 +200,87 @@ test.describe("Marketing discoverability without JavaScript", () => {
     }
   });
 
-  for (const path of ["/", "/features"]) {
-    test(`qualifies history and private access on ${path}`, async ({
-      page,
-    }) => {
-      await page.goto(path);
+  test("renders the counting steps and feature details without JavaScript", async ({
+    page,
+  }) => {
+    await page.goto("/?landing");
 
-      const history = page
-        .getByRole("heading", { name: "Activity History", exact: true })
-        .locator("..");
-      await expect(history).toContainText("recent count changes");
-      await expect(history).toContainText("Someone");
-      await expect(history).not.toContainText("complete activity log");
+    const process = page.locator("#how-it-works");
+    await expect(process.getByRole("heading", { level: 2 })).toHaveText(
+      "From a counter to a shared total.",
+    );
+    await expect(process.getByRole("heading", { level: 3 })).toHaveText([
+      "01Create",
+      "02Share",
+      "03Count together",
+    ]);
+    await expect(process).toContainText("Public counters need no account");
+    await expect(process).toContainText("Allowed changes update live");
+    await expect(process).toContainText("cooldowns still apply");
+    await expect(
+      process.getByRole("link", { name: /How access works/ }),
+    ).toHaveAttribute("href", "#faq");
 
-      const visibility = page
-        .getByRole("heading", { name: /^Public & Private/ })
-        .locator("..");
-      await expect(visibility).toContainText(
-        /private-link holders|share-token/,
-      );
-      await expect(visibility).not.toContainText("private for your team only");
+    const features = page.locator("#features");
+    await expect(features.locator("dt")).toHaveCount(8);
+    await expect(features).toContainText("recent changes and timestamps");
+    await expect(features).toContainText(
+      "Private share links grant viewing and counting access",
+    );
+    await expect(features).toContainText(
+      "Sign in to create read-only or private counters",
+    );
+    await expect(features).toContainText(
+      "Create and use public counters without signing up",
+    );
+  });
 
-      const accounts = page
-        .getByRole("heading", { name: "Public Counting, No Account" })
-        .locator("..");
-      await expect(accounts).toContainText("Signing in is required");
-      await expect(accounts).toContainText(
-        "public read-only or private counters",
-      );
-    });
-  }
+  test("qualifies history and private access on the features page", async ({
+    page,
+  }) => {
+    await page.goto("/features");
+
+    const history = page
+      .getByRole("heading", { name: "Activity History", exact: true })
+      .locator("..");
+    await expect(history).toContainText("recent count changes");
+    await expect(history).toContainText("Someone");
+    await expect(history).not.toContainText("complete activity log");
+
+    const visibility = page
+      .getByRole("heading", { name: /^Public & Private/ })
+      .locator("..");
+    await expect(visibility).toContainText(/private-link holders|share-token/);
+    await expect(visibility).not.toContainText("private for your team only");
+
+    const accounts = page
+      .getByRole("heading", { name: "Public Counting, No Account" })
+      .locator("..");
+    await expect(accounts).toContainText("Signing in is required");
+    await expect(accounts).toContainText(
+      "public read-only or private counters",
+    );
+  });
+});
+
+test("respects reduced motion in the counting process", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/?landing");
+
+  const process = page.locator("#how-it-works");
+  const animationCount = () =>
+    process.evaluate(
+      (element) => element.getAnimations({ subtree: true }).length,
+    );
+
+  await expect.poll(animationCount).toBeGreaterThan(0);
+  expect(
+    await page
+      .locator("#features")
+      .evaluate((element) => element.getAnimations({ subtree: true }).length),
+  ).toBe(0);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(animationCount).toBe(0);
 });
 
 test("keeps FAQ disclosure functional after hydration", async ({ page }) => {
