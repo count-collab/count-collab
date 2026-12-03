@@ -217,6 +217,22 @@ test.describe("Marketing discoverability without JavaScript", () => {
     await expect(process).toContainText("Public counters need no account");
     await expect(process).toContainText("Allowed changes update live");
     await expect(process).toContainText("cooldowns still apply");
+    const sharedCount = process.locator(".steps li").nth(2);
+    await expect(sharedCount.locator(".count-digit")).toHaveText([
+      "0",
+      "1",
+      "2",
+      "3",
+    ]);
+    await expect(sharedCount.locator(".illustration-line circle")).toHaveCount(
+      3,
+    );
+    await expect(
+      sharedCount.locator(".increment-token animateMotion"),
+    ).toHaveCount(3);
+    await expect(
+      sharedCount.locator(".increment-token .increment-disc"),
+    ).toHaveCount(3);
     await expect(
       process.getByRole("link", { name: /How access works/ }),
     ).toHaveAttribute("href", "#faq");

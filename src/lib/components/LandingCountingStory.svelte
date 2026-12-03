@@ -92,26 +92,95 @@
                   <path
                     d="M82 58L87 53A8 8 0 0 1 98 64L93 69M86 74L81 79A8 8 0 0 1 70 68L75 63M79 71L89 61"
                   />
-                  <circle cx="208" cy="24" r="13" />
-                  <circle cx="208" cy="108" r="13" />
-                  <path d="M204 24H212M208 20V28M204 108H212M208 104V112" />
+                  <circle cx="208" cy="20" r="4" />
+                  <circle cx="208" cy="104" r="4" />
+                  <path
+                    d="M198 32C198 21 218 21 218 32M198 116C198 105 218 105 218 116"
+                  />
                 </g>
                 <circle class="illustration-node" cx="155" cy="66" r="4" />
               {:else}
                 <path
                   class="illustration-guide"
-                  d="M74 28L121 66M74 66H157M74 104L121 66"
+                  d="M64 28C108 28 151 40 194 58M64 66H192M64 104C108 104 151 92 194 74"
                 />
                 <g class="illustration-line">
-                  <circle cx="60" cy="28" r="16" />
-                  <circle cx="60" cy="66" r="16" />
-                  <circle cx="60" cy="104" r="16" />
-                  <path d="M149 58L157 66L149 74" />
+                  <circle cx="48" cy="21" r="5" />
+                  <path d="M39 38C39 28 57 28 57 38" />
+                  <circle cx="48" cy="59" r="5" />
+                  <path d="M39 76C39 66 57 66 57 76" />
+                  <circle cx="48" cy="97" r="5" />
+                  <path d="M39 114C39 104 57 104 57 114" />
                 </g>
-                <text class="contribution-number" x="60" y="28">2</text>
-                <text class="contribution-number" x="60" y="66">2</text>
-                <text class="contribution-number" x="60" y="104">1</text>
-                <text class="count-number" x="205" y="69">5</text>
+                <circle class="illustration-disc" cx="220" cy="66" r="28" />
+                <g class="shared-count">
+                  <text class="count-digit count-zero" x="220" y="66">0</text>
+                  <text class="count-digit count-one" x="220" y="66">1</text>
+                  <text class="count-digit count-two" x="220" y="66">2</text>
+                  <text class="count-digit count-final" x="220" y="66">3</text>
+                </g>
+                <g class="increment-token">
+                  <g>
+                    <circle class="increment-disc" cx="0" cy="0" r="6" />
+                    <path d="M-4 0H4M0-4V4" />
+                    <animateMotion
+                      dur="5.4s"
+                      repeatCount="indefinite"
+                      path="M64 28C108 28 151 40 194 58"
+                      keyPoints="0;0;1;1"
+                      keyTimes="0;0.12;0.25;1"
+                      calcMode="linear"
+                    />
+                    <animate
+                      attributeName="opacity"
+                      dur="5.4s"
+                      repeatCount="indefinite"
+                      values="0;1;1;0;0"
+                      keyTimes="0;0.12;0.2;0.25;1"
+                      calcMode="discrete"
+                    />
+                  </g>
+                  <g>
+                    <circle class="increment-disc" cx="0" cy="0" r="6" />
+                    <path d="M-4 0H4M0-4V4" />
+                    <animateMotion
+                      dur="5.4s"
+                      repeatCount="indefinite"
+                      path="M64 66H192"
+                      keyPoints="0;0;1;1"
+                      keyTimes="0;0.37;0.5;1"
+                      calcMode="linear"
+                    />
+                    <animate
+                      attributeName="opacity"
+                      dur="5.4s"
+                      repeatCount="indefinite"
+                      values="0;1;1;0;0"
+                      keyTimes="0;0.37;0.45;0.5;1"
+                      calcMode="discrete"
+                    />
+                  </g>
+                  <g>
+                    <circle class="increment-disc" cx="0" cy="0" r="6" />
+                    <path d="M-4 0H4M0-4V4" />
+                    <animateMotion
+                      dur="5.4s"
+                      repeatCount="indefinite"
+                      path="M64 104C108 104 151 92 194 74"
+                      keyPoints="0;0;1;1"
+                      keyTimes="0;0.62;0.75;1"
+                      calcMode="linear"
+                    />
+                    <animate
+                      attributeName="opacity"
+                      dur="5.4s"
+                      repeatCount="indefinite"
+                      values="0;1;1;0;0"
+                      keyTimes="0;0.62;0.7;0.75;1"
+                      calcMode="discrete"
+                    />
+                  </g>
+                </g>
               {/if}
             </svg>
             {#if index < steps.length - 1}
@@ -242,8 +311,7 @@
     opacity: 0.5;
   }
 
-  .count-number,
-  .contribution-number {
+  .count-digit {
     fill: var(--section-accent);
     text-anchor: middle;
     dominant-baseline: central;
@@ -251,12 +319,26 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .count-number {
-    font-size: 64px;
+  .count-digit {
+    font-size: 34px;
   }
 
-  .contribution-number {
-    font-size: 17px;
+  .count-one,
+  .count-two,
+  .count-zero {
+    opacity: 0;
+  }
+
+  .increment-token {
+    stroke: var(--section-accent);
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    opacity: 0;
+  }
+
+  .increment-disc {
+    fill: var(--illustration-fill);
+    stroke-width: 1.25;
   }
 
   .illustration-disc {
@@ -288,17 +370,29 @@
       animation: count-pulse 6s ease-in-out infinite;
     }
 
-    .process .count-number {
-      animation: count-emphasis 6s ease-in-out infinite;
+    .process .count-zero {
+      animation: count-zero-cycle 5.4s steps(1, end) infinite;
+    }
+
+    .process .count-one {
+      animation: count-one-cycle 5.4s steps(1, end) infinite;
+    }
+
+    .process .count-two {
+      animation: count-two-cycle 5.4s steps(1, end) infinite;
+    }
+
+    .process .count-final {
+      animation: count-final-cycle 5.4s steps(1, end) infinite;
+    }
+
+    .process .increment-token {
+      opacity: 1;
     }
 
     .process .steps li:nth-child(2) .illustration-disc,
     .process .steps li:nth-child(2) .illustration-node {
       animation-delay: 0.4s;
-    }
-
-    .process .steps li:nth-child(3) .count-number {
-      animation-delay: 0.8s;
     }
   }
 
@@ -319,14 +413,68 @@
     }
   }
 
-  @keyframes count-emphasis {
+  @keyframes count-zero-cycle {
     0%,
-    75%,
-    100% {
+    24.9% {
       opacity: 1;
     }
-    82% {
-      opacity: 0.65;
+    25%,
+    100% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes count-one-cycle {
+    0%,
+    24.9%,
+    50%,
+    100% {
+      opacity: 0;
+    }
+    25%,
+    49.9% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes count-two-cycle {
+    0%,
+    49.9%,
+    75%,
+    100% {
+      opacity: 0;
+    }
+    50%,
+    74.9% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes count-final-cycle {
+    0%,
+    74.9%,
+    100% {
+      opacity: 0;
+    }
+    75%,
+    99.9% {
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .process .increment-token {
+      display: none;
+    }
+
+    .process .count-zero,
+    .process .count-one,
+    .process .count-two {
+      display: none;
+    }
+
+    .process .count-final {
+      opacity: 1;
     }
   }
 
