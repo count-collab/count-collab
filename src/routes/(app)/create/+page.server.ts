@@ -1,8 +1,5 @@
 import { isTeamRoleAtLeast } from "$lib/roles";
-import {
-  ANONYMOUS_COUNTER_INACTIVITY_DAYS,
-  ANONYMOUS_MAX_INCREMENT,
-} from "$lib/server/counter-limits";
+import { ANONYMOUS_COUNTER_INACTIVITY_DAYS } from "$lib/server/counter-limits";
 import { getRateLimitConfig } from "$lib/server/ratelimit";
 import { listUserTeams } from "$lib/server/teams";
 import type { PageServerLoad } from "./$types";
@@ -37,7 +34,6 @@ export const load: PageServerLoad = async ({ url, locals }) => {
     ? null
     : {
         ...(await getRateLimitConfig(false)),
-        maxChange: ANONYMOUS_MAX_INCREMENT,
         inactivityDays: ANONYMOUS_COUNTER_INACTIVITY_DAYS,
       };
 

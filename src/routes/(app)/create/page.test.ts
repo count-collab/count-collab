@@ -52,7 +52,6 @@ function renderPage({
   guestCounterLimits = {
     creation: { maxRequests: 2, windowMs: 60000 },
     increment: { maxRequests: 1, windowMs: 30000 },
-    maxChange: 1,
     inactivityDays: 30,
   },
 } = {}) {
@@ -120,7 +119,6 @@ describe("Create page", () => {
       guestCounterLimits: {
         creation: { maxRequests: 7, windowMs: 90000 },
         increment: { maxRequests: 1, windowMs: 12500 },
-        maxChange: 1,
         inactivityDays: 30,
       },
     });
@@ -144,7 +142,6 @@ describe("Create page", () => {
     const noticeText = notice.textContent?.replace(/\s+/g, " ");
     expect(noticeText).toContain("30 days without a count change");
     expect(noticeText).toContain("Viewing it does not reset");
-    expect(noticeText).toContain("Guests can add or subtract 1 at a time");
     expect(noticeText).toContain("12.5s");
     expect(noticeText).toContain("7 counters per 90s");
     expect(noticeText).toContain("shared across public counters");

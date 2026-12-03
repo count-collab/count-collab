@@ -404,7 +404,6 @@
             <span class="block text-sm font-medium">Guest limits</span>
             <span class="block text-xs leading-relaxed">
               {limits.increment.windowMs / 1000}s between updates &middot;
-              {limits.maxChange} per update &middot;
               {limits.inactivityDays}-day inactivity cleanup
             </span>
           </span>
@@ -426,11 +425,6 @@
             <strong>Auto-deletion:</strong> This ownerless public counter may be
             deleted after {limits.inactivityDays} days without a count change or settings
             update. Viewing it does not reset that timer.
-          </li>
-          <li>
-            <strong>Counting:</strong> Guests can add or subtract
-            {limits.maxChange} at a time, depending on the counter's mode. Sign in
-            to make larger changes.
           </li>
           <li>
             <strong>Cooldown:</strong> At least {limits.increment.windowMs /

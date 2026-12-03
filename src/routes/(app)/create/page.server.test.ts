@@ -54,7 +54,6 @@ describe("/create load", () => {
       guestCounterLimits: {
         creation: { maxRequests: 2, windowMs: 60000 },
         increment: { maxRequests: 1, windowMs: 30000 },
-        maxChange: 1,
         inactivityDays: 30,
       },
     });
