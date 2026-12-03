@@ -6,7 +6,8 @@
 			"!build",
 			"!.svelte-kit",
 			"!node_modules",
-			"!playwright-report"
+			"!playwright-report",
+			"!graphify-out"
 		]
 	},
 	"linter": {
@@ -17,7 +18,9 @@
 				"noUnknownAtRules": {
 					"level": "error",
 					"options": {
-						"ignore": ["tailwind"]
+						"ignore": [
+							"tailwind"
+						]
 					}
 				}
 			}
@@ -33,7 +36,11 @@
 	},
 	"overrides": [
 		{
-			"includes": ["**/*.svelte", "**/*.astro", "**/*.vue"],
+			"includes": [
+				"**/*.svelte",
+				"**/*.astro",
+				"**/*.vue"
+			],
 			"linter": {
 				"rules": {
 					"style": {

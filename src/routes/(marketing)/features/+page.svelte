@@ -40,11 +40,10 @@
           Real-Time Sync
         </h2>
         <p class="mt-2 text-slate-600 dark:text-slate-400 leading-relaxed">
-          Every change syncs instantly across all connected devices using
-          WebSocket technology (Socket.IO). When someone changes a counter,
-          every other person viewing it sees the update immediately — no manual
-          refresh needed. Whether you're tracking attendance in real time or
-          collaborating on a team goal, everyone is always on the same page.
+          Accepted count changes update live for connected viewers with access
+          using WebSocket technology (Socket.IO), without a manual refresh.
+          Counting permissions, direction, cooldowns, and other rate limits
+          still apply; live synchronization does not mean unlimited rapid taps.
         </p>
       </div>
     </div>
@@ -68,7 +67,10 @@
           Each counter gets a unique URL. Anyone with a public counter link can
           view and change the count in its configured direction. For private
           counters, a valid share-token link grants access to view and change
-          the count, even without signing in.
+          the count, even without signing in. Forwarding it grants the same
+          access, not permission to edit settings or manage members.
+          Regenerating the link invalidates the old link and removes followers;
+          separately granted counter or team membership access is unchanged.
         </p>
       </div>
     </div>
@@ -89,11 +91,12 @@
           Dashboards
         </h2>
         <p class="mt-2 text-slate-600 dark:text-slate-400 leading-relaxed">
-          Group related counters into custom dashboards for a clear, organized
-          overview. Dashboards support drag-and-drop reordering, member
-          management with role-based access, and can be shared with your team.
-          Perfect for tracking multiple metrics in one place — like monitoring
-          event stations, team KPIs, or project milestones.
+          Sign in to group related counters on a dashboard, such as one count
+          for each cleanup zone. Arrange the cards and update counts directly
+          where you have permission. Each counter keeps its own access rules:
+          access to a dashboard does not grant access to a private counter on
+          it. A dashboard shows individual totals; it does not automatically add
+          them together.
         </p>
       </div>
     </div>
@@ -120,15 +123,50 @@
           <strong>incrementer</strong>, <strong>editor</strong>,
           <strong>admin</strong>, and <strong>owner</strong> — carry over to everything
           the team owns, so permissions stay consistent. Invite members by username
-          or share a join link with a role of your choice, move your existing counters
-          and dashboards into a team whenever you like, and keep things private: team
-          counters start out private and team pages are only visible to members.
+          or share a join link for viewer, incrementer, or editor access, move your
+          existing counters and dashboards into a team whenever you like, and keep
+          things private: team counters start out private and team pages are only
+          visible to members. Individual resource visibility and private share links
+          can grant access beyond the team.
         </p>
         <a
           href="/teams"
           class="mt-4 inline-flex items-center gap-2 font-semibold text-blue-700 underline underline-offset-4 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300"
         >
           Explore Teams <span aria-hidden="true">&rarr;</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Goals -->
+    <div id="goals" class="flex flex-col md:flex-row gap-6 items-start">
+      <div
+        class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 dark:bg-emerald-900 text-emerald-700 dark:text-emerald-400"
+      >
+        <ion-icon
+          name="trophy-outline"
+          style="font-size: 28px;"
+          aria-hidden="true"
+        ></ion-icon>
+      </div>
+      <div>
+        <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">
+          Shared Goals
+        </h2>
+        <p class="mt-2 text-slate-600 dark:text-slate-400 leading-relaxed">
+          Add milestones to a counter, such as 25 and 100 bags collected. Sign
+          in to create and manage a counter, then use Edit to enable goals and
+          add their amounts and descriptions. Viewers can follow progress on the
+          counter page. Goals can be positive or negative; their reached state
+          depends on the count and direction, and can change if the count moves
+          back across a threshold.
+        </p>
+        <a
+          href="/use-cases/community-goals"
+          class="mt-4 inline-flex items-center gap-2 font-semibold text-blue-700 underline underline-offset-4 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300"
+        >
+          Follow the community goals guide <span aria-hidden="true">&rarr;</span
+          >
         </a>
       </div>
     </div>
@@ -149,11 +187,12 @@
           Activity History
         </h2>
         <p class="mt-2 text-slate-600 dark:text-slate-400 leading-relaxed">
-          Every counter maintains a complete activity log showing who made each
-          change and when. Trace back through increments and decrements to
-          understand how a count evolved over time. Activity entries are
-          timestamped and attributed to users, giving you full accountability
-          and transparency.
+          Review up to 20 of the most recent count changes and their timestamps
+          on the counter page. Usernames are shown when available; otherwise
+          entries show "Someone". Changes made without signing in are not
+          attributed to a named contributor. The display limit does not delete
+          older stored changes, but the current view is not full-history
+          browsing.
         </p>
       </div>
     </div>
@@ -203,7 +242,9 @@
           (anyone can view; members with counting access can change it), and
           <strong>private</strong> (members can access; anyone with a valid share-token
           link can also view and change the count without signing in). Sharing that
-          link grants access. Each counter can be configured to count up or down.
+          link grants access, including when it is forwarded. Private does not mean
+          team members only. Sign in to create public read-only or private counters.
+          Each counter can count up, down, or both as configured.
         </p>
       </div>
     </div>
@@ -221,13 +262,14 @@
       </div>
       <div>
         <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">
-          No Account Required
+          Public Counting, No Account
         </h2>
         <p class="mt-2 text-slate-600 dark:text-slate-400 leading-relaxed">
           Create and use public counters without an account. Signing in is
-          required to create or manage private counters, use member roles,
-          personal dashboards, or teams. Recipients with a valid private-counter
-          share link can access it without signing in.
+          required to create public read-only or private counters, manage
+          settings and members, create dashboards, or create and join teams.
+          Recipients with a valid private-counter share link can access it
+          without signing in.
         </p>
       </div>
     </div>
@@ -253,8 +295,9 @@
           (read-only access), <strong>incrementer</strong> (can modify the
           count), <strong>editor</strong> (can update counter details), or
           <strong>admin</strong> (full management access). This role-based access
-          control ensures the right level of permissions for every team member. Assign
-          roles on a single counter or dashboard, or once for a whole team.
+          control helps give each collaborator the appropriate access. Counter and
+          dashboard memberships have their own roles; dashboards do not have an incrementer
+          role. Team roles also apply to resources the team owns.
         </p>
       </div>
     </div>

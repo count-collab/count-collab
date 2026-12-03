@@ -1,7 +1,6 @@
 <script lang="ts">
-  
   import posthog from "posthog-js";
-import { untrack } from "svelte";
+  import { untrack } from "svelte";
   import { fly } from "svelte/transition";
   import { goto } from "$app/navigation";
   import { page } from "$app/stores";
@@ -318,7 +317,8 @@ import { untrack } from "svelte";
 
       const result: { id: string } = await response.json();
       const prefix = creationType === "dashboard" ? "/d" : "/c";
-      const eventName = creationType === "dashboard" ? "dashboard_created" : "counter_created";
+      const eventName =
+        creationType === "dashboard" ? "dashboard_created" : "counter_created";
       posthog.capture(eventName, {
         title,
         visibility,
@@ -387,6 +387,81 @@ import { untrack } from "svelte";
       Continue
     </button>
   </div>
+{/snippet}
+
+{#snippet guestCounterLimits()}
+  {#if !isLoggedIn && creationType === "counter" && data.guestCounterLimits}
+    {@const limits = data.guestCounterLimits}
+    <aside
+      aria-label="Guest counter limits"
+      class="space-y-2 border-t border-slate-200 pt-3 dark:border-slate-700"
+    >
+      <details class="group">
+        <summary
+          class="flex cursor-pointer list-none items-center justify-between gap-3 rounded-sm text-slate-600 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600 dark:text-slate-400 dark:hover:text-slate-100 [&::-webkit-details-marker]:hidden"
+        >
+          <span class="space-y-1">
+            <span class="block text-sm font-medium">Guest limits</span>
+            <span class="block text-xs leading-relaxed">
+              {limits.increment.windowMs / 1000}s between updates &middot;
+              {limits.inactivityDays}-day inactivity cleanup
+            </span>
+          </span>
+          <svg
+            class="h-4 w-4 shrink-0 transition-transform group-open:rotate-180"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+          >
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </summary>
+        <ul
+          class="mt-3 space-y-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400"
+        >
+          <li>
+            <strong>Auto-deletion:</strong> This ownerless public counter may be
+            deleted after {limits.inactivityDays} days without a count change or settings
+            update. Viewing it does not reset that timer.
+          </li>
+          <li>
+            <strong>Cooldown:</strong> At least {limits.increment.windowMs /
+              1000}s between public count updates. This limit is shared across
+            public counters by people on the same network. Other abuse limits
+            also apply.
+          </li>
+          <li>
+            <strong>Creation limit:</strong> Up to {limits.creation.maxRequests}
+            {limits.creation.maxRequests === 1 ? "counter" : "counters"} per
+            {limits.creation.windowMs / 1000}s from the same network.
+          </li>
+          <li>
+            <strong>No ownership:</strong> Anyone can view and count. You cannot edit
+            settings or manage members, and signing in later will not automatically
+            claim this counter.
+          </li>
+        </ul>
+        <p
+          class="mt-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400"
+        >
+          Account-owned counters are excluded from this inactivity cleanup rule.
+          Signed-in public counting still has limits.
+        </p>
+      </details>
+      <p class="text-xs text-slate-500 dark:text-slate-400">
+        Want to edit settings and keep ownership?
+        <a
+          href="/login?redirectTo={encodeURIComponent(
+            $page.url.pathname + $page.url.search,
+          )}"
+          class="font-medium text-blue-600 hover:underline underline-offset-4 dark:text-blue-400"
+          >Sign in before creating</a
+        >.
+      </p>
+    </aside>
+  {/if}
 {/snippet}
 
 <div class="w-full max-w-2xl mx-auto px-4 flex flex-col justify-center flex-1">
@@ -757,6 +832,7 @@ import { untrack } from "svelte";
               </button>
             </div>
 
+            {@render guestCounterLimits()}
             {@render stepFooter(visibility !== null)}
           </div>
         {:else if currentStep === "mode"}
@@ -851,7 +927,12 @@ import { untrack } from "svelte";
                 Name your {typeLabel}
               </h1>
               <p class="text-slate-600 dark:text-slate-400">
-                You can always change this later.
+                {#if isLoggedIn}
+                  You can always change this later.
+                {:else}
+                  Choose carefully — you cannot edit this counter's settings
+                  later.
+                {/if}
               </p>
             </header>
 
@@ -871,11 +952,16 @@ import { untrack } from "svelte";
                   bind:value={title}
                   placeholder="Give it a name..."
                   aria-invalid={errors.title ? "true" : undefined}
-                  aria-describedby={errors.title ? "create-title-error" : undefined}
+                  aria-describedby={errors.title
+                    ? "create-title-error"
+                    : undefined}
                   class="w-full bg-transparent border-0 border-b-2 border-slate-300 dark:border-slate-600 text-2xl font-semibold text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 px-0 py-2 focus:border-blue-500 dark:focus:border-blue-400 focus:outline-none focus:ring-0"
                 />
                 {#if errors.title}
-                  <p id="create-title-error" class="text-sm text-red-600 dark:text-red-400">
+                  <p
+                    id="create-title-error"
+                    class="text-sm text-red-600 dark:text-red-400"
+                  >
                     {errors.title}
                   </p>
                 {/if}
@@ -895,6 +981,8 @@ import { untrack } from "svelte";
                   </p>
                 {/if}
               </div>
+
+              {@render guestCounterLimits()}
 
               <div class="flex items-center justify-end gap-4">
                 {#if canStepBack}

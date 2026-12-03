@@ -49,6 +49,11 @@ function renderPage({
   preselectedType = null as "counter" | "dashboard" | "team" | null,
   loggedIn = true,
   search = "",
+  guestCounterLimits = {
+    creation: { maxRequests: 2, windowMs: 60000 },
+    increment: { maxRequests: 1, windowMs: 30000 },
+    inactivityDays: 30,
+  },
 } = {}) {
   mockPage.url = new URL(`http://localhost/create${search}`);
   return render(Page, {
@@ -57,6 +62,7 @@ function renderPage({
         session: loggedIn ? { user: { id: "user-1" } } : null,
         teams,
         preselectedType,
+        guestCounterLimits: loggedIn ? null : guestCounterLimits,
       } as never,
       params: {},
       form: null as never,
@@ -107,11 +113,121 @@ describe("Create page", () => {
     cleanup();
   });
 
+  it("integrates expandable guest limits into visibility and final creation steps", async () => {
+    renderPage({
+      loggedIn: false,
+      guestCounterLimits: {
+        creation: { maxRequests: 7, windowMs: 90000 },
+        increment: { maxRequests: 1, windowMs: 12500 },
+        inactivityDays: 30,
+      },
+    });
+    const noticeName = "Guest counter limits";
+    expect(
+      screen.queryByRole("complementary", { name: noticeName }),
+    ).toBeNull();
+
+    await fireEvent.click(screen.getByRole("button", { name: /^Counter/ }));
+    await waitForStep(/How should your counter be accessible/);
+
+    const notice = screen.getByRole("complementary", { name: noticeName });
+    const details = notice.querySelector("details");
+    expect(details?.open).toBe(false);
+    expect(details?.querySelector("summary")?.textContent).toContain("12.5s");
+    expect(details?.querySelector("summary")?.textContent).toContain(
+      "30-day inactivity cleanup",
+    );
+    await fireEvent.click(within(notice).getByText("Guest limits"));
+    expect(details?.open).toBe(true);
+    const noticeText = notice.textContent?.replace(/\s+/g, " ");
+    expect(noticeText).toContain("30 days without a count change");
+    expect(noticeText).toContain("Viewing it does not reset");
+    expect(noticeText).toContain("12.5s");
+    expect(noticeText).toContain("7 counters per 90s");
+    expect(noticeText).toContain("shared across public counters");
+    expect(noticeText).toContain("will not automatically claim");
+    expect(
+      within(notice)
+        .getByRole("link", { name: "Sign in before creating" })
+        .getAttribute("href"),
+    ).toBe("/login?redirectTo=%2Fcreate");
+
+    await fireEvent.click(screen.getByRole("button", { name: /^Public/ }));
+    await waitForStep("How should your counter change?");
+    expect(
+      screen.queryByRole("complementary", { name: noticeName }),
+    ).toBeNull();
+
+    await fireEvent.click(
+      screen.getByRole("button", { name: /^Increment only/ }),
+    );
+    await waitForStep("Name your counter");
+    expect(
+      screen.getByRole("complementary", { name: noticeName }),
+    ).toBeTruthy();
+    expect(
+      screen
+        .getByRole("complementary", { name: noticeName })
+        .querySelector("details")?.open,
+    ).toBe(false);
+    expect(screen.queryByText("You can always change this later.")).toBeNull();
+    expect(
+      screen.getByText(/you cannot edit this counter's settings later/),
+    ).toBeTruthy();
+
+    respondOnce(201, { id: "guest-counter" });
+    const title = screen.getByPlaceholderText("Give it a name...");
+    await fireEvent.input(title, { target: { value: "Guest counter" } });
+    await fireEvent.submit(title.closest("form") as HTMLFormElement);
+    await waitFor(() =>
+      expect(mockGoto).toHaveBeenCalledWith("/c/guest-counter"),
+    );
+    expect(lastRequest().body).toMatchObject({
+      title: "Guest counter",
+      visibility: "public",
+      counterMode: "increment_only",
+    });
+  });
+
+  it("shows the guest notice for direct counter creation and preserves the sign-in return URL", () => {
+    renderPage({
+      loggedIn: false,
+      preselectedType: "counter",
+      search: "?type=counter",
+    });
+    const notice = screen.getByRole("complementary", {
+      name: "Guest counter limits",
+    });
+    expect(
+      within(notice)
+        .getByRole("link", { name: "Sign in before creating" })
+        .getAttribute("href"),
+    ).toBe("/login?redirectTo=%2Fcreate%3Ftype%3Dcounter");
+  });
+
+  it("does not show ownerless-counter warnings for signed-in creation", async () => {
+    renderPage({ preselectedType: "counter" });
+    expect(
+      screen.queryByRole("complementary", {
+        name: "Guest counter limits",
+      }),
+    ).toBeNull();
+    await fireEvent.click(screen.getByRole("button", { name: /^Public/ }));
+    await waitForStep("How should your counter change?");
+    await fireEvent.click(
+      screen.getByRole("button", { name: /^Increment only/ }),
+    );
+    await waitForStep("Name your counter");
+    expect(screen.getByText("You can always change this later.")).toBeTruthy();
+  });
+
   it("rejects empty and whitespace-only counter names before sending a request", async () => {
     renderPage({ preselectedType: "counter" });
     await fireEvent.click(screen.getByRole("button", { name: /^Public/ }));
     await waitForStep("How should your counter change?");
-    await fireEvent.click(screen.getByRole("button", { name: /^Increment only/ }));
+    await fireEvent.click(
+      screen.getByRole("button", { name: /^Increment only/ }),
+    );
     await waitForStep("Name your counter");
 
     const title = screen.getByPlaceholderText("Give it a name...");
@@ -126,14 +242,20 @@ describe("Create page", () => {
 
     await fireEvent.input(title, { target: { value: "a".repeat(201) } });
     await fireEvent.submit(form);
-    expect(screen.getByText("Title must be less than 200 characters")).toBeTruthy();
+    expect(
+      screen.getByText("Title must be less than 200 characters"),
+    ).toBeTruthy();
     expect(fetchMock).not.toHaveBeenCalled();
 
-    const description = screen.getByPlaceholderText("Add a description (optional)");
+    const description = screen.getByPlaceholderText(
+      "Add a description (optional)",
+    );
     await fireEvent.input(title, { target: { value: "Coffee" } });
     await fireEvent.input(description, { target: { value: "a".repeat(501) } });
     await fireEvent.submit(form);
-    expect(screen.getByText("Description must be less than 500 characters")).toBeTruthy();
+    expect(
+      screen.getByText("Description must be less than 500 characters"),
+    ).toBeTruthy();
     expect(fetchMock).not.toHaveBeenCalled();
 
     respondOnce(201, { id: "c-new" });

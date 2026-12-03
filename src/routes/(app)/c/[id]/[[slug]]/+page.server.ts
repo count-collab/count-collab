@@ -13,6 +13,7 @@ import {
   canViewPrivateCounter,
   getCounterAccess,
 } from "$lib/server/authorize";
+import { ANONYMOUS_COUNTER_INACTIVITY_DAYS } from "$lib/server/counter-limits";
 import {
   getCounter,
   getCounterHistory,
@@ -34,7 +35,6 @@ import { getTeam, listEditableTeams } from "$lib/server/teams";
 import { counterIdSchema } from "$lib/utils/validation";
 import type { PageServerLoad } from "./$types";
 
-const AUTO_DELETE_DAYS = 30;
 const WARNING_AFTER_DAYS = 7;
 
 export const load: PageServerLoad = async ({
@@ -167,11 +167,14 @@ export const load: PageServerLoad = async ({
     );
     const deletionDate = new Date(
       new Date(counter.lastActivityAt).getTime() +
-        AUTO_DELETE_DAYS * 24 * 60 * 60 * 1000,
+        ANONYMOUS_COUNTER_INACTIVITY_DAYS * 24 * 60 * 60 * 1000,
     ).toISOString();
     autoDeleteInfo = {
       inactiveDays,
-      daysUntilDeletion: Math.max(0, AUTO_DELETE_DAYS - inactiveDays),
+      daysUntilDeletion: Math.max(
+        0,
+        ANONYMOUS_COUNTER_INACTIVITY_DAYS - inactiveDays,
+      ),
       deletionDate,
       showWarning: inactiveDays >= WARNING_AFTER_DAYS,
     };

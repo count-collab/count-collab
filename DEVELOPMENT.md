@@ -34,6 +34,23 @@ Rate limiting keys on `event.getClientAddress()`; raw `X-Forwarded-For` is never
 
 Only set `ADDRESS_HEADER` if the app is reachable exclusively through a proxy that overwrites or appends that header; otherwise clients can spoof it. The deploy action writes `ORIGIN` and, via the optional `address-header` / `xff-depth` inputs, `ADDRESS_HEADER` and `XFF_DEPTH`.
 
+## Dependency Security Checks
+
+The [Dependency Audit workflow](.github/workflows/dependency-audit.yml) checks
+locked production and development dependencies on every pull request, on pushes
+to `main` and `develop`, daily at 06:23 UTC, and via manual dispatch in GitHub
+Actions. Scheduled runs use the default branch and start once the workflow is
+merged there.
+
+The check fails for high or critical advisories and for audit errors. It reads
+`bun.lock` without installing dependencies or running package lifecycle scripts.
+Run the same check locally with `bun audit --audit-level=high`, or use `bun audit`
+to include lower-severity advisories. Existing advisories are not ignored.
+
+To prevent merges when the audit fails, configure the
+`Audit dependencies (high and critical)` check as required in the repository's
+branch protection rules or rulesets.
+
 ## Database
 
 ### Database Setup

@@ -40,7 +40,7 @@ describe("GET /sitemap.xml", () => {
     expect(body).toContain("<urlset");
   });
 
-  it("includes static entries for / and /counters with buildTime lastmod", async () => {
+  it("includes the Teams marketing page with buildTime lastmod", async () => {
     const { listPublicCounterSitemapEntries } =
       await import("$lib/server/counters");
     vi.mocked(listPublicCounterSitemapEntries).mockResolvedValue([]);
@@ -52,6 +52,12 @@ describe("GET /sitemap.xml", () => {
     expect(body).toContain("<loc>https://example.com/</loc>");
     expect(body).toContain("<lastmod>2025-01-01T00:00:00Z</lastmod>");
     expect(body).toContain("<loc>https://example.com/counters</loc>");
+    expect(body).toContain(
+      "<url><loc>https://example.com/teams</loc><lastmod>2025-01-01T00:00:00Z</lastmod></url>",
+    );
+    expect(body).toContain(
+      "<url><loc>https://example.com/use-cases/community-goals</loc></url>",
+    );
   });
 
   it("includes dynamic counter entries with lastmod", async () => {
@@ -120,6 +126,10 @@ describe("GET /sitemap.xml", () => {
 
     expect(body).toContain("<loc>https://myapp.io/</loc>");
     expect(body).toContain("<loc>https://myapp.io/counters</loc>");
+    expect(body).toContain("<loc>https://myapp.io/teams</loc>");
+    expect(body).toContain(
+      "<loc>https://myapp.io/use-cases/community-goals</loc>",
+    );
     expect(body).toContain("<loc>https://myapp.io/c/test-1/test-one</loc>");
     expect(body).not.toContain("https://example.com");
   });

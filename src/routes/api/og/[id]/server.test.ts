@@ -1,4 +1,8 @@
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { describe, expect, it, vi } from "vitest";
+
+const require = createRequire(import.meta.url);
 
 const { mockGetCounter } = vi.hoisted(() => ({
   mockGetCounter: vi.fn(),
@@ -89,6 +93,48 @@ describe("GET /api/og/[id]", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("Content-Type")).toBe("image/png");
     expect(response.headers.get("Cache-Control")).toContain("max-age=60");
+  });
+
+  it("renders markup-like counter text safely and still returns a PNG", async () => {
+    const id = "66666666-6666-6666-6666-666666666666";
+    const title = '<script>alert(1)</script><svg onload="alert(1)">';
+    const actualSatori =
+      await vi.importActual<typeof import("satori")>("satori");
+    const fontBuffer = readFileSync(
+      require.resolve("@fontsource/inter/files/inter-latin-400-normal.woff"),
+    );
+    const font = fontBuffer.buffer.slice(
+      fontBuffer.byteOffset,
+      fontBuffer.byteOffset + fontBuffer.byteLength,
+    ) as ArrayBuffer;
+    const svg = await actualSatori.default(
+      { type: "div", props: { children: title } },
+      {
+        width: 1200,
+        height: 630,
+        fonts: [{ name: "Inter", data: font, weight: 400 }],
+      },
+    );
+
+    expect(svg).not.toContain("<script");
+    expect(svg).not.toContain("<svg onload");
+    expect(svg).not.toContain("alert(1)");
+
+    mockGetCounter.mockResolvedValue({
+      id,
+      title,
+      description: null,
+      count: 42,
+      visibilityMode: "public",
+    });
+    vi.mocked(satori).mockClear();
+
+    const response = await GET(makeEvent(id));
+
+    expect(response.headers.get("Content-Type")).toBe("image/png");
+    expect(JSON.stringify(vi.mocked(satori).mock.calls[0]?.[0])).toContain(
+      title.replaceAll('"', '\\"'),
+    );
   });
 
   it("handles counters with large counts", async () => {

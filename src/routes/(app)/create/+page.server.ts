@@ -1,4 +1,6 @@
 import { isTeamRoleAtLeast } from "$lib/roles";
+import { ANONYMOUS_COUNTER_INACTIVITY_DAYS } from "$lib/server/counter-limits";
+import { getRateLimitConfig } from "$lib/server/ratelimit";
 import { listUserTeams } from "$lib/server/teams";
 import type { PageServerLoad } from "./$types";
 
@@ -28,5 +30,12 @@ export const load: PageServerLoad = async ({ url, locals }) => {
   if (type === "counter" || type === "dashboard") preselectedType = type;
   else if (type === "team" && userId) preselectedType = "team";
 
-  return { preselectedType, teams };
+  const guestCounterLimits = userId
+    ? null
+    : {
+        ...(await getRateLimitConfig(false)),
+        inactivityDays: ANONYMOUS_COUNTER_INACTIVITY_DAYS,
+      };
+
+  return { preselectedType, teams, guestCounterLimits };
 };
