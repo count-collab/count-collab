@@ -105,12 +105,12 @@
                   d="M64 28C108 28 151 40 194 58M64 66H192M64 104C108 104 151 92 194 74"
                 />
                 <g class="illustration-line">
-                  <circle cx="48" cy="21" r="5" />
-                  <path d="M39 38C39 28 57 28 57 38" />
-                  <circle cx="48" cy="59" r="5" />
-                  <path d="M39 76C39 66 57 66 57 76" />
-                  <circle cx="48" cy="97" r="5" />
-                  <path d="M39 114C39 104 57 104 57 114" />
+                  <circle cx="48" cy="21" r="4" />
+                  <path d="M38 34C38 23 58 23 58 34" />
+                  <circle cx="48" cy="59" r="4" />
+                  <path d="M38 72C38 61 58 61 58 72" />
+                  <circle cx="48" cy="97" r="4" />
+                  <path d="M38 110C38 99 58 99 58 110" />
                 </g>
                 <circle class="illustration-disc" cx="220" cy="66" r="28" />
                 <g class="shared-count">
@@ -321,6 +321,10 @@
 
   .count-digit {
     font-size: 34px;
+  }
+
+  .shared-count .count-digit {
+    font-weight: 400;
   }
 
   .count-one,
