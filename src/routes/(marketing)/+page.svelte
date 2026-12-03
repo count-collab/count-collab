@@ -5,6 +5,7 @@
   import LandingCountingStory from "$lib/components/LandingCountingStory.svelte";
   import MetaTags from "$lib/components/MetaTags.svelte";
   import RollingNumber from "$lib/components/RollingNumber.svelte";
+  import UseCaseExplorer from "$lib/components/UseCaseExplorer.svelte";
   import { faqItems } from "$lib/data/faq";
   import {
     onCounterCreated,
@@ -289,86 +290,7 @@
         communities use shared counters every day.
       </p>
     </div>
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-      <div
-        class="p-6 rounded-2xl bg-white dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 shadow-sm"
-      >
-        <div class="mb-3 text-3xl">🎟️</div>
-        <h3 class="font-bold text-slate-900 dark:text-slate-100">
-          Event Attendance
-        </h3>
-        <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">
-          Track headcount at events with a shared counter everyone can update in
-          real time. Perfect for conferences, meetups, and venues.
-        </p>
-      </div>
-      <div
-        class="p-6 rounded-2xl bg-white dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 shadow-sm"
-      >
-        <div class="mb-3 text-3xl">💪</div>
-        <h3 class="font-bold text-slate-900 dark:text-slate-100">
-          Fitness &amp; Habit Tracking
-        </h3>
-        <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">
-          Count workouts, water intake, or steps with friends and stay
-          accountable together. Real-time sync keeps everyone motivated.
-        </p>
-      </div>
-      <div
-        class="p-6 rounded-2xl bg-white dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 shadow-sm"
-      >
-        <div class="mb-3 text-3xl">📦</div>
-        <h3 class="font-bold text-slate-900 dark:text-slate-100">
-          Inventory &amp; Stock
-        </h3>
-        <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">
-          Keep a running tally of supplies, equipment, or stock across your team
-          — no spreadsheet needed.
-        </p>
-      </div>
-      <div
-        class="p-6 rounded-2xl bg-white dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 shadow-sm"
-      >
-        <div class="mb-3 text-3xl">🎮</div>
-        <h3 class="font-bold text-slate-900 dark:text-slate-100">
-          Game Scoreboards
-        </h3>
-        <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">
-          Real-time scoreboards for board games, trivia nights, and
-          competitions. Everyone sees the score update live.
-        </p>
-      </div>
-      <div
-        class="p-6 rounded-2xl bg-white dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 shadow-sm"
-      >
-        <div class="mb-3 text-3xl">🎯</div>
-        <h3 class="font-bold text-slate-900 dark:text-slate-100">
-          Community Goals
-        </h3>
-        <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">
-          Rally your community around a shared counting goal and watch progress
-          in real time.
-        </p>
-        <a
-          href="/use-cases/community-goals"
-          class="mt-3 inline-block text-sm font-semibold text-blue-700 underline underline-offset-4 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300"
-        >
-          Explore community goals <span aria-hidden="true">&rarr;</span>
-        </a>
-      </div>
-      <div
-        class="p-6 rounded-2xl bg-white dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 shadow-sm"
-      >
-        <div class="mb-3 text-3xl">🏫</div>
-        <h3 class="font-bold text-slate-900 dark:text-slate-100">
-          Classroom &amp; Education
-        </h3>
-        <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">
-          Teachers track participation points, student progress, or class votes
-          in real time with a shared counter.
-        </p>
-      </div>
-    </div>
+    <UseCaseExplorer />
   </section>
 
   <!-- FAQ -->

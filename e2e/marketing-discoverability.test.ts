@@ -33,9 +33,10 @@ test.describe("Marketing discoverability without JavaScript", () => {
     }) => {
       await page.goto(path);
 
-      const accordion = page.locator("main details");
+      const container = page.locator(path === "/" ? "#faq" : "main");
+      const accordion = container.locator("details");
       await expect(accordion).toHaveCount(faqItems.length);
-      await expect(page.locator("main details[open]")).toHaveCount(0);
+      await expect(container.locator("details[open]")).toHaveCount(0);
       for (const item of faqItems) {
         await expect(
           accordion.getByText(item.answer, { exact: true }),
