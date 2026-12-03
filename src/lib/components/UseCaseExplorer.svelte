@@ -43,7 +43,10 @@
   {#each useCases as useCase, index (useCase.title)}
     {#snippet cardContents()}
       <summary>
-        <h3>{useCase.title}</h3>
+        <h3>
+          <span class="compact-title">{useCase.title}</span>
+          <span class="expanded-title" aria-hidden="true">{useCase.title}</span>
+        </h3>
         <span class="indicator" aria-hidden="true">
           <svg viewBox="0 0 16 16" fill="none">
             <path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" />
@@ -71,7 +74,6 @@
   {/each}
 </div>
 <div class="explorer-footer text-slate-500 dark:text-slate-400">
-  <span>Select a card to explore</span>
   <a
     href="/use-cases/community-goals"
     class="text-blue-700 dark:text-blue-400"
@@ -108,14 +110,30 @@
     background: linear-gradient(180deg, rgb(15 23 42 / 25%) 0%, rgb(15 23 42 / 45%) 40%, rgb(15 23 42 / 94%) 100%);
   }
 
+  details::after {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    content: "";
+    pointer-events: none;
+    background: rgb(15 23 42 / 24%);
+    opacity: 1;
+    transition: opacity 450ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
   details[open] {
     display: flex;
     flex-direction: column;
     flex-grow: 5;
   }
 
+  details[open]::after {
+    opacity: 0;
+  }
+
   summary {
     position: absolute;
+    z-index: 2;
     inset: 0;
     display: flex;
     flex-direction: column;
@@ -137,12 +155,47 @@
   }
 
   h3 {
-    margin: auto 0 1rem;
+    position: relative;
+    flex: 1;
+    width: 100%;
+    margin: 0;
     font-size: 1rem;
     font-weight: 700;
     line-height: 1.2;
+  }
+
+  .compact-title,
+  .expanded-title {
+    position: absolute;
+    transition:
+      opacity 220ms ease,
+      transform 220ms ease;
+  }
+
+  .compact-title {
+    bottom: 1rem;
+    left: 50%;
     writing-mode: vertical-rl;
-    transform: rotate(180deg);
+    transform: translateX(-50%) rotate(180deg);
+  }
+
+  .expanded-title {
+    bottom: 0;
+    left: 0;
+    width: min(28rem, calc(50vw - 5rem));
+    font-size: clamp(1.5rem, 2.4vw, 2.25rem);
+    opacity: 0;
+    transform: translateY(0.25rem);
+  }
+
+  details[open] .compact-title {
+    opacity: 0;
+    transform: translateX(-50%) rotate(180deg) translateY(-0.25rem);
+  }
+
+  details[open] .expanded-title {
+    opacity: 1;
+    transform: none;
   }
 
   .indicator {
@@ -166,20 +219,15 @@
     padding: 1.75rem 1.75rem 0;
   }
 
-  details[open] h3 {
-    margin: auto 0 0;
-    font-size: clamp(1.5rem, 2.4vw, 2.25rem);
-    writing-mode: horizontal-tb;
-    transform: none;
-  }
-
   details[open] .indicator {
     display: none;
   }
 
   details p {
     position: relative;
-    max-width: 28rem;
+    z-index: 2;
+    width: min(28rem, calc(50vw - 5rem));
+    flex: none;
     margin: 0.75rem 1.75rem 1.75rem;
     color: #f1f5f9;
     font-size: 0.95rem;
@@ -226,10 +274,25 @@
     }
 
     h3 {
-      flex: 1;
-      margin: 0;
+      align-self: stretch;
+      width: auto;
+    }
+
+    .compact-title {
+      bottom: 50%;
+      left: 0;
       writing-mode: horizontal-tb;
-      transform: none;
+      transform: translateY(50%);
+    }
+
+    .expanded-title {
+      right: 0;
+      width: auto;
+      font-size: clamp(1.5rem, 2.4vw, 2.25rem);
+    }
+
+    details[open] .compact-title {
+      transform: translateY(50%) translateX(-0.25rem);
     }
 
     details[open] summary {
@@ -238,17 +301,18 @@
       padding: 1.25rem 1.25rem 0;
     }
 
-    details[open] h3 {
-      flex: initial;
-    }
-
     details p {
+      width: auto;
       margin: 0.75rem 1.25rem 1.25rem;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
     details {
+      transition: none;
+    }
+
+    details::after {
       transition: none;
     }
   }
