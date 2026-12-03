@@ -79,7 +79,7 @@
       {
         "@type": "WebApplication",
         name: "Count Collab",
-        url: "https://countcollab.com",
+        url: "https://count-collab.cc",
         description:
           "Free real-time collaborative counter platform. Create counters, share the link, and count together instantly.",
         applicationCategory: "Productivity",
