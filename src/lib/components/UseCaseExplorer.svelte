@@ -71,7 +71,6 @@
   {/each}
 </div>
 <div class="explorer-footer text-slate-500 dark:text-slate-400">
-  <span>Select a card to explore</span>
   <a
     href="/use-cases/community-goals"
     class="text-blue-700 dark:text-blue-400"
