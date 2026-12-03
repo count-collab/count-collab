@@ -247,23 +247,26 @@
         <ul class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {#each teamHighlights as highlight (highlight.title)}
             <li
-              class="p-5 rounded-2xl bg-white dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 shadow-sm"
+              class="relative isolate overflow-hidden rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 dark:bg-slate-800/60 dark:ring-slate-700"
             >
-              <div
-                class="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-400"
-              >
-                <ion-icon
-                  name={highlight.icon}
-                  style="font-size: 20px;"
-                  aria-hidden="true"
-                ></ion-icon>
+              <ion-icon
+                class="pointer-events-none absolute -bottom-4 -right-3 text-blue-600 opacity-[0.06] dark:text-blue-400 dark:opacity-[0.08]"
+                name={highlight.icon}
+                style="font-size: 120px;"
+                aria-hidden="true"
+              ></ion-icon>
+              <div class="relative">
+                <h3
+                  class="text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100"
+                >
+                  {highlight.title}
+                </h3>
+                <p
+                  class="mt-2 text-base leading-relaxed text-slate-500 dark:text-slate-400"
+                >
+                  {highlight.description}
+                </p>
               </div>
-              <h3 class="font-bold text-slate-900 dark:text-slate-100">
-                {highlight.title}
-              </h3>
-              <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">
-                {highlight.description}
-              </p>
             </li>
           {/each}
         </ul>
