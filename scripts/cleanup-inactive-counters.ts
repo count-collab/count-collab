@@ -2,8 +2,7 @@ import { and, isNull, lt, ne, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { counters } from "../src/lib/db/schema";
-
-const AUTO_DELETE_DAYS = 30;
+import { ANONYMOUS_COUNTER_INACTIVITY_DAYS } from "../src/lib/server/counter-limits";
 
 async function cleanupInactiveCounters() {
   const databaseUrl = process.env.DATABASE_URL;
@@ -29,14 +28,14 @@ async function cleanupInactiveCounters() {
           ne(counters.visibilityMode, "private"),
           lt(
             counters.lastActivityAt,
-            sql`NOW() - INTERVAL '${sql.raw(String(AUTO_DELETE_DAYS))} days'`,
+            sql`NOW() - INTERVAL '${sql.raw(String(ANONYMOUS_COUNTER_INACTIVITY_DAYS))} days'`,
           ),
         ),
       )
       .returning({ id: counters.id, title: counters.title });
 
     console.info(
-      `Deleted ${deleted.length} inactive anonymous counter(s) older than ${AUTO_DELETE_DAYS} days.`,
+      `Deleted ${deleted.length} inactive anonymous counter(s) older than ${ANONYMOUS_COUNTER_INACTIVITY_DAYS} days.`,
     );
 
     for (const counter of deleted) {

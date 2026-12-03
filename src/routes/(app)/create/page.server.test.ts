@@ -1,11 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockListUserTeams } = vi.hoisted(() => ({
+const { mockListUserTeams, mockGetRateLimitConfig } = vi.hoisted(() => ({
   mockListUserTeams: vi.fn(),
+  mockGetRateLimitConfig: vi.fn(),
 }));
 
 vi.mock("$lib/server/teams", () => ({
   listUserTeams: mockListUserTeams,
+}));
+
+vi.mock("$lib/server/ratelimit", () => ({
+  getRateLimitConfig: mockGetRateLimitConfig,
 }));
 
 import { load } from "./+page.server";
@@ -35,6 +40,10 @@ function userTeam(id: string, name: string, role: string) {
 beforeEach(() => {
   vi.clearAllMocks();
   mockListUserTeams.mockResolvedValue([]);
+  mockGetRateLimitConfig.mockResolvedValue({
+    creation: { maxRequests: 2, windowMs: 60000 },
+    increment: { maxRequests: 1, windowMs: 30000 },
+  });
 });
 
 describe("/create load", () => {
@@ -42,8 +51,39 @@ describe("/create load", () => {
     expect(await callLoad(null, "?type=counter")).toEqual({
       preselectedType: "counter",
       teams: [],
+      guestCounterLimits: {
+        creation: { maxRequests: 2, windowMs: 60000 },
+        increment: { maxRequests: 1, windowMs: 30000 },
+        maxChange: 1,
+        inactivityDays: 30,
+      },
     });
     expect(mockListUserTeams).not.toHaveBeenCalled();
+    expect(mockGetRateLimitConfig).toHaveBeenCalledWith(false);
+  });
+
+  it("uses configured guest limits rather than hardcoded cooldown defaults", async () => {
+    mockGetRateLimitConfig.mockResolvedValue({
+      creation: { maxRequests: 7, windowMs: 90000 },
+      increment: { maxRequests: 1, windowMs: 12500 },
+    });
+
+    const result = await callLoad(null);
+    expect(result?.guestCounterLimits).toMatchObject({
+      creation: { maxRequests: 7, windowMs: 90000 },
+      increment: { maxRequests: 1, windowMs: 12500 },
+    });
+  });
+
+  it("does not load guest limits for signed-in users", async () => {
+    const result = await callLoad("user-1");
+    expect(result?.guestCounterLimits).toBeNull();
+    expect(mockGetRateLimitConfig).not.toHaveBeenCalled();
+  });
+
+  it("surfaces failures to read configured limits", async () => {
+    mockGetRateLimitConfig.mockRejectedValue(new Error("Settings unavailable"));
+    await expect(callLoad(null)).rejects.toThrow("Settings unavailable");
   });
 
   it.each([
