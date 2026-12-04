@@ -19,7 +19,6 @@ import { browser } from "$app/environment";
   } from "$lib/stores/dashboards";
   import { rateLimit } from "$lib/stores/ratelimit";
   import { subscribeRoom } from "$lib/stores/socket";
-  import { failureCategory } from "$lib/utils/analytics";
   import { resolveRoomToken } from "$lib/utils/socket-rooms";
   import type { PageData } from "./$types";
 
@@ -254,7 +253,6 @@ import { browser } from "$app/environment";
     if (incrementingCounters[counterId]) return;
 
     if ($rateLimit.isLimited) {
-      posthog.capture("counter_change_failed", { entry_point: "dashboard", reason: "rate_limit" });
       errorMessage = `Please wait ${$rateLimit.retryAfterSeconds}s before updating again.`;
       return;
     }
@@ -262,7 +260,6 @@ import { browser } from "$app/environment";
     incrementingCounters[counterId] = true;
     errorMessage = null;
     optimisticCounts[counterId] = currentCount + delta;
-    let responseReceived = false;
 
     try {
       const fetchOptions: RequestInit = { method: "POST" };
@@ -272,13 +269,8 @@ import { browser } from "$app/environment";
       }
 
       const response = await fetch(`/api/counters/${counterId}`, fetchOptions);
-      responseReceived = true;
 
       if (!response.ok) {
-        posthog.capture("counter_change_failed", {
-          entry_point: "dashboard",
-          reason: failureCategory(response.status),
-        });
         const body = await response.json();
         optimisticCounts[counterId] = currentCount;
 
@@ -297,17 +289,8 @@ import { browser } from "$app/environment";
         count: number;
         updatedAt: string;
         cooldownSeconds: number;
-        reachedGoalIds?: number[];
       } = await response.json();
       optimisticCounts[counterId] = result.count;
-      posthog.capture("counter_changed", {
-        counter_id: counterId,
-        direction: delta > 0 ? "increment" : "decrement",
-        entry_point: "dashboard",
-      });
-      for (const goalId of result.reachedGoalIds ?? []) {
-        posthog.capture("goal_reached", { counter_id: counterId, goal_id: goalId });
-      }
       if (result.cooldownSeconds > 0) {
         rateLimit.setLimit(
           `/api/counters/${counterId}`,
@@ -317,12 +300,6 @@ import { browser } from "$app/environment";
       await invalidate(`dashboard:${data.dashboard.id}`);
       delete optimisticCounts[counterId];
     } catch {
-      if (!responseReceived) {
-        posthog.capture("counter_change_failed", {
-          entry_point: "dashboard",
-          reason: "network",
-        });
-      }
       optimisticCounts[counterId] = currentCount;
       errorMessage = "Network error. Please try again.";
     } finally {
@@ -424,10 +401,6 @@ import { browser } from "$app/environment";
       }),
     });
     if (response.ok) {
-      posthog.capture("dashboard_item_added", {
-        dashboard_id: data.dashboard.id,
-        counter_id: counterId,
-      });
       await invalidate(`dashboard:${data.dashboard.id}`);
     }
   }

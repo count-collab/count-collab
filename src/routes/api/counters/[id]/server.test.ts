@@ -14,9 +14,6 @@ const {
   mockCheckCounterCooldown,
   mockCheckPrivateCounterCooldown,
   mockRecordCounterCooldown,
-  mockGoalSelect,
-  mockGoalUpdate,
-  mockLogEvent,
 } = vi.hoisted(() => ({
   mockGetCounter: vi.fn(),
   mockIncrementCounter: vi.fn(),
@@ -31,18 +28,7 @@ const {
   mockCheckCounterCooldown: vi.fn(),
   mockCheckPrivateCounterCooldown: vi.fn(),
   mockRecordCounterCooldown: vi.fn(),
-  mockGoalSelect: vi.fn(),
-  mockGoalUpdate: vi.fn(),
-  mockLogEvent: vi.fn(),
 }));
-
-vi.mock("$lib/db", () => ({
-  db: {
-    select: () => ({ from: () => ({ where: mockGoalSelect }) }),
-    update: () => ({ set: () => ({ where: mockGoalUpdate }) }),
-  },
-}));
-vi.mock("$lib/server/events", () => ({ logEvent: mockLogEvent }));
 
 vi.mock("$lib/server/counters", () => ({
   getCounter: mockGetCounter,
@@ -207,36 +193,6 @@ describe("POST /api/counters/[id] (increment)", () => {
       },
     );
     expect(mockRecordCounterCooldown).toHaveBeenCalledWith(VALID_ID);
-  });
-
-  it("returns only goals newly reached by the action", async () => {
-    mockGetCounter.mockResolvedValue({
-      id: VALID_ID,
-      visibilityMode: "public",
-      counterMode: "increment_only",
-      goalsEnabled: true,
-    });
-    mockIncrementCounter.mockResolvedValue({
-      id: VALID_ID,
-      count: 10,
-      updatedAt: "2026-01-01T00:00:00Z",
-    });
-    mockGoalSelect.mockResolvedValueOnce([
-      { id: 7, amount: 10, description: "private" },
-      { id: 8, amount: 20, description: "future" },
-    ]).mockResolvedValueOnce([]);
-    mockGoalUpdate.mockResolvedValue(undefined);
-
-    const response = await POST(makeEvent(VALID_ID));
-    const body = await response.json();
-
-    expect(body.reachedGoalIds).toEqual([7]);
-    expect(mockGoalUpdate).toHaveBeenCalledOnce();
-    expect(mockLogEvent).toHaveBeenCalledWith(expect.objectContaining({
-      eventType: "goal_reached",
-      entityId: "7",
-    }));
-    expect(body).not.toHaveProperty("description");
   });
 
   it("returns cooldownSeconds=0 for admin users", async () => {

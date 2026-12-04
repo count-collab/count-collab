@@ -1,5 +1,4 @@
 <script lang="ts">
-  import posthog from "posthog-js";
   import { tick } from "svelte";
   import FullscreenOverlay from "$lib/components/FullscreenOverlay.svelte";
   import Slider from "$lib/components/Slider.svelte";
@@ -239,7 +238,6 @@
           saveError = "Failed to create a goal.";
           return;
         }
-        posthog.capture("goal_created", { counter_id: counter.id });
       }
 
       // Modified goals

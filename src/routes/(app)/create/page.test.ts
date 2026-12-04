@@ -8,11 +8,10 @@ import {
 } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockGoto, mockPage, fetchMock, capture } = vi.hoisted(() => ({
+const { mockGoto, mockPage, fetchMock } = vi.hoisted(() => ({
   mockGoto: vi.fn(async () => {}),
   mockPage: { url: new URL("http://localhost/create") },
   fetchMock: vi.fn(),
-  capture: vi.fn(),
 }));
 
 vi.mock("$app/environment", () => ({ browser: false }));
@@ -21,7 +20,7 @@ vi.mock("$app/stores", async () => {
   const { readable } = await import("svelte/store");
   return { page: readable(mockPage) };
 });
-vi.mock("posthog-js", () => ({ default: { capture } }));
+vi.mock("posthog-js", () => ({ default: { capture: vi.fn() } }));
 
 vi.stubGlobal("fetch", fetchMock);
 
@@ -188,14 +187,6 @@ describe("Create page", () => {
       visibility: "public",
       counterMode: "increment_only",
     });
-    expect(capture).toHaveBeenCalledWith("counter_created", {
-      resource_id: "guest-counter",
-      visibility: "public",
-      owner_type: "me",
-      authenticated: false,
-      counter_mode: "increment_only",
-    });
-    expect(JSON.stringify(capture.mock.calls)).not.toContain("Guest counter");
   });
 
   it("shows the guest notice for direct counter creation and preserves the sign-in return URL", () => {

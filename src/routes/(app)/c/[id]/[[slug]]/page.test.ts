@@ -1,8 +1,5 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/svelte";
+import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
-const { capture } = vi.hoisted(() => ({ capture: vi.fn() }));
-vi.mock("posthog-js", () => ({ default: { capture } }));
 
 // Mock SvelteKit modules
 vi.mock("$app/environment", () => ({ browser: false }));
@@ -96,40 +93,6 @@ describe("Counter detail page", () => {
 
   afterEach(() => {
     cleanup();
-  });
-
-  it("reports a successful change and reached goals without the count or title", async () => {
-    vi.mocked(fetch).mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({ count: 43, updatedAt: "2026-01-01", cooldownSeconds: 0, reachedGoalIds: [9] }),
-    } as Response);
-    render(Page, { props: { data: makePageData() as never } });
-    await fireEvent.click(screen.getByRole("button", { name: "Increment counter" }));
-    await waitFor(() => expect(capture).toHaveBeenCalledWith("counter_changed", {
-      counter_id: "test-counter-id",
-      direction: "increment",
-      entry_point: "counter",
-    }));
-    expect(capture).toHaveBeenCalledWith("goal_reached", {
-      counter_id: "test-counter-id",
-      goal_id: 9,
-    });
-    expect(capture).not.toHaveBeenCalledWith("counter_incremented", expect.anything());
-  });
-
-  it("does not report a change when the request is rejected", async () => {
-    vi.mocked(fetch).mockResolvedValueOnce({
-      ok: false,
-      status: 429,
-      json: async () => ({ retryAfterSeconds: 5 }),
-    } as Response);
-    render(Page, { props: { data: makePageData() as never } });
-    await fireEvent.click(screen.getByRole("button", { name: "Increment counter" }));
-    await waitFor(() => expect(capture).toHaveBeenCalledWith("counter_change_failed", {
-      entry_point: "counter",
-      reason: "rate_limit",
-    }));
-    expect(capture).not.toHaveBeenCalledWith("counter_changed", expect.anything());
   });
 
   it("displays the counter title", () => {

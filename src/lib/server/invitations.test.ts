@@ -1,16 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockLogEventInTx, mockHasPermission, mockEnforceMemberCap, mockCapture } =
+const { mockLogEventInTx, mockHasPermission, mockEnforceMemberCap } =
   vi.hoisted(() => ({
     mockLogEventInTx: vi.fn(),
     mockHasPermission: vi.fn(),
     mockEnforceMemberCap: vi.fn(),
-    mockCapture: vi.fn(),
   }));
-
-vi.mock("$lib/server/posthog", () => ({
-  getPostHogClient: () => ({ capture: mockCapture }),
-}));
 
 const {
   mockSelect,
@@ -710,21 +705,6 @@ describe("createTeamInvitation", () => {
         metadata: expect.objectContaining({ target_type: "team" }),
       }),
     );
-    expect(mockCapture).toHaveBeenCalledWith({
-      distinctId: "owner-1",
-      event: "invitation_sent",
-      properties: { resource_type: "team", resource_id: "team-1", role: "editor" },
-    });
-  });
-
-  it("does not fail the invitation when analytics capture fails", async () => {
-    queueChecks({ existing: null, ...freshCaps });
-    queueCreated();
-    mockCapture.mockImplementationOnce(() => {
-      throw new Error("analytics unavailable");
-    });
-
-    await expect(invite()).resolves.toEqual(mockTeamInvitationWithUser);
   });
 
   it("refreshes createdAt on re-invite so expiry and cooldown restart", async () => {

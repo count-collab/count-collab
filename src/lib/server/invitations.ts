@@ -21,7 +21,6 @@ import { canAssignTeamRole, teamRoleRank } from "$lib/roles";
 import { logEvent, logEventInTx } from "$lib/server/events";
 import { logger } from "$lib/server/logger";
 import { hasPermission } from "$lib/server/permissions";
-import { getPostHogClient } from "$lib/server/posthog";
 import { TeamLimitError } from "$lib/server/team-limits";
 import {
   enforceMemberCap,
@@ -545,18 +544,6 @@ export async function createTeamInvitation(
     role,
     inviterUsername: withUser.inviterUsername,
   });
-
-  try {
-    getPostHogClient().capture({
-      distinctId: invitedBy,
-      event: "invitation_sent",
-      properties: { resource_type: "team", resource_id: teamId, role },
-    });
-  } catch (error) {
-    logger.error("Failed to capture team invitation analytics", {
-      error: error instanceof Error ? error.name : "UnknownError",
-    });
-  }
 
   return withUser;
 }

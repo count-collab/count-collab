@@ -167,7 +167,6 @@ export const POST: RequestHandler = async ({
     throw error(404, "Counter not found");
   }
 
-  const reachedGoalIds: number[] = [];
   // Mark any newly-reached goals
   if (counter.goalsEnabled) {
     const unreachedGoals = await db
@@ -201,7 +200,6 @@ export const POST: RequestHandler = async ({
           .set({ reachedAt: now })
           .where(eq(counterGoals.id, g.id));
 
-        reachedGoalIds.push(g.id);
         logEvent({
           eventType: "goal_reached",
           userId: userId ?? null,
@@ -272,7 +270,6 @@ export const POST: RequestHandler = async ({
     cooldownSeconds,
     username,
     amount,
-    reachedGoalIds,
   });
 };
 

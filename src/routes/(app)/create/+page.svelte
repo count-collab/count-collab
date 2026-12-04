@@ -1,6 +1,6 @@
 <script lang="ts">
   import posthog from "posthog-js";
-  import { onMount, untrack } from "svelte";
+  import { untrack } from "svelte";
   import { fly } from "svelte/transition";
   import { goto } from "$app/navigation";
   import { page } from "$app/stores";
@@ -14,7 +14,6 @@
   } from "$lib/db/schema";
   import { canAssignTeamRole, teamRoleLabels, teamRoleOrder } from "$lib/roles";
   import { rateLimit } from "$lib/stores/ratelimit";
-  import { failureCategory } from "$lib/utils/analytics";
   import { createCounterSchema } from "$lib/utils/counter-validation";
   import type { PageProps } from "./$types";
 
@@ -92,27 +91,6 @@
     }
     direction = dir;
     currentStep = step;
-    posthog.capture("creation_step_viewed", {
-      step,
-      creation_type: creationType,
-      direction: dir,
-    });
-  }
-
-  onMount(() => {
-    posthog.capture("creation_step_viewed", {
-      step: currentStep,
-      creation_type: creationType,
-      direction: "forward",
-    });
-  });
-
-  function trackCreationFailure(reason: string) {
-    posthog.capture("creation_failed", {
-      creation_type: creationType,
-      step: currentStep,
-      reason,
-    });
   }
 
   function advance(delay = 300) {
@@ -177,13 +155,11 @@
     const trimmedName = teamName.trim();
     if (!trimmedName) {
       teamErrors = { name: "Name is required" };
-      trackCreationFailure("validation");
       return;
     }
 
     isCreatingTeam = true;
     teamErrors = {};
-    let responseReceived = false;
 
     try {
       const response = await fetch("/api/teams", {
@@ -194,11 +170,9 @@
           description: teamDescription.trim() || undefined,
         }),
       });
-      responseReceived = true;
       const body = await response.json().catch(() => ({}));
 
       if (!response.ok) {
-        trackCreationFailure(failureCategory(response.status));
         if (response.status === 429) {
           teamErrors = {
             general: `You're creating teams too quickly. Please wait ${body.retryAfterSeconds ?? 60}s and try again.`,
@@ -217,10 +191,8 @@
       }
 
       createdTeam = { id: body.id, name: body.name };
-      posthog.capture("team_created", { team_id: body.id });
       enterStep("team-invite");
     } catch {
-      if (!responseReceived) trackCreationFailure("network");
       teamErrors = { general: "Network error. Please try again." };
     } finally {
       isCreatingTeam = false;
@@ -270,11 +242,6 @@
         ...invited.filter((i) => i.username !== username),
         { username, role },
       ];
-      posthog.capture("team_invitation_submitted", {
-        resource_type: "team",
-        resource_id: createdTeam.id,
-        role,
-      });
       inviteUsername = "";
     } catch {
       inviteError = "Network error. Please try again.";
@@ -304,7 +271,6 @@
     if (creationType === "counter") {
       const validation = createCounterSchema.safeParse(payload);
       if (!validation.success) {
-        trackCreationFailure("validation");
         for (const issue of validation.error.issues) {
           const field = issue.path[0];
           const key =
@@ -316,7 +282,6 @@
         return;
       }
     } else if (!title.trim()) {
-      trackCreationFailure("validation");
       errors = { title: "Title is required" };
       return;
     }
@@ -324,7 +289,6 @@
     isSubmitting = true;
     const apiPath =
       creationType === "dashboard" ? "/api/dashboards" : "/api/counters";
-    let responseReceived = false;
 
     try {
       const response = await fetch(apiPath, {
@@ -332,10 +296,8 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      responseReceived = true;
 
       if (!response.ok) {
-        trackCreationFailure(failureCategory(response.status));
         const body = await response.json();
 
         if (response.status === 429) {
@@ -358,15 +320,12 @@
       const eventName =
         creationType === "dashboard" ? "dashboard_created" : "counter_created";
       posthog.capture(eventName, {
-        resource_id: result.id,
+        title,
         visibility,
-        owner_type: ownerKind,
-        authenticated: isLoggedIn,
         ...(creationType === "counter" ? { counter_mode: counterMode } : {}),
       });
       await goto(`${prefix}/${result.id}`);
     } catch {
-      if (!responseReceived) trackCreationFailure("network");
       errors = { general: "Network error. Please try again." };
     } finally {
       isSubmitting = false;

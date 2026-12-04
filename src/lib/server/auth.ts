@@ -8,7 +8,6 @@ import { db } from "$lib/db";
 import { accounts, sessions, users, verificationTokens } from "$lib/db/schema";
 import { shouldAllowSignIn } from "$lib/server/auth-policy";
 import { logEvent } from "$lib/server/events";
-import { getPostHogClient } from "$lib/server/posthog";
 import { toClientSessionUser } from "$lib/server/session-user";
 // Side effect: registers globalThis.__socketGateway, which server.js uses to start
 // Socket.IO. hooks.server.ts imports this file, so it loads before the server listens.
@@ -77,14 +76,6 @@ export const {
   },
   trustHost: true,
   events: {
-    async signIn({ user, account }) {
-      if (!user.id) return;
-      getPostHogClient().capture({
-        distinctId: user.id,
-        event: "sign_in_succeeded",
-        properties: { provider: account?.provider ?? "unknown" },
-      });
-    },
     async createUser({ user }) {
       logEvent({
         eventType: "user_registered",

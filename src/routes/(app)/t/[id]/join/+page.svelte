@@ -1,5 +1,4 @@
 <script lang="ts">
-  import posthog from "posthog-js";
   import { goto } from "$app/navigation";
   import { page } from "$app/stores";
   import MetaTags from "$lib/components/MetaTags.svelte";
@@ -32,10 +31,6 @@
         return;
       }
 
-      const result: { alreadyMember: boolean } = await response.json();
-      if (!result.alreadyMember) {
-        posthog.capture("team_joined", { team_id: data.team.id, method: "link" });
-      }
       await goto(teamUrl, { invalidateAll: true });
     } catch {
       joinError = "Network error. Please try again.";
