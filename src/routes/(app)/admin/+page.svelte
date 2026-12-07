@@ -48,9 +48,9 @@
   ]);
 
   const periods = [
-    { key: "today", label: "Today" },
-    { key: "thisWeek", label: "This week" },
-    { key: "thisMonth", label: "This month" },
+    { key: "last24Hours", label: "Last 24 hours" },
+    { key: "last7Days", label: "Last 7 days" },
+    { key: "last30Days", label: "Last 30 days" },
   ] as const;
 </script>
 

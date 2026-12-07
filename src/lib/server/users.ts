@@ -251,17 +251,17 @@ export async function setUsername(
 
 export async function getAdminStats() {
   function selection(createdAt: AnyColumn) {
-    const createdSince = (period: "day" | "week" | "month") =>
+    const createdWithin = (interval: "24 hours" | "7 days" | "30 days") =>
       sql<number>`count(*) filter (
-        where ${createdAt} >= (date_trunc(${period}, now() at time zone 'UTC') at time zone 'UTC')
+        where ${createdAt} >= now() - ${sql.raw(`interval '${interval}'`)}
           and ${createdAt} <= now()
       )::int`;
 
     return {
       count: sql<number>`count(*)::int`,
-      today: createdSince("day"),
-      thisWeek: createdSince("week"),
-      thisMonth: createdSince("month"),
+      last24Hours: createdWithin("24 hours"),
+      last7Days: createdWithin("7 days"),
+      last30Days: createdWithin("30 days"),
     };
   }
 

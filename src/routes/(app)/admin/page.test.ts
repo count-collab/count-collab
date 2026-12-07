@@ -15,10 +15,10 @@ const stats = {
   dashboardCount: 30,
   teamCount: 7,
   growth: {
-    users: { count: 186, today: 0, thisWeek: 3, thisMonth: 10 },
-    counters: { count: 365, today: 2, thisWeek: 8, thisMonth: 24 },
-    dashboards: { count: 30, today: 1, thisWeek: 4, thisMonth: 9 },
-    teams: { count: 7, today: 0, thisWeek: 1, thisMonth: 2 },
+    users: { count: 186, last24Hours: 0, last7Days: 3, last30Days: 10 },
+    counters: { count: 365, last24Hours: 2, last7Days: 8, last30Days: 24 },
+    dashboards: { count: 30, last24Hours: 1, last7Days: 4, last30Days: 9 },
+    teams: { count: 7, last24Hours: 0, last7Days: 1, last30Days: 2 },
   },
 };
 
@@ -31,7 +31,7 @@ function renderPage() {
 afterEach(cleanup);
 
 describe("Admin overview", () => {
-  it("shows each total and its own daily, weekly and monthly additions", () => {
+  it("shows each total and its additions over rolling time windows", () => {
     renderPage();
 
     for (const [label, entity, total, href] of [
@@ -45,9 +45,9 @@ describe("Admin overview", () => {
       expect(within(card).getByText(total.toLocaleString())).toBeTruthy();
 
       for (const [key, period] of [
-        ["today", "Today"],
-        ["thisWeek", "This week"],
-        ["thisMonth", "This month"],
+        ["last24Hours", "Last 24 hours"],
+        ["last7Days", "Last 7 days"],
+        ["last30Days", "Last 30 days"],
       ] as const) {
         const term = within(card).getByText(period);
         expect(term.nextElementSibling?.textContent?.trim()).toBe(
@@ -56,9 +56,6 @@ describe("Admin overview", () => {
       }
     }
 
-    expect(
-      screen.getByText(/Calendar periods in UTC; weeks start Monday/),
-    ).toBeTruthy();
   });
 
   it("updates totals and additions when server data changes", async () => {
@@ -70,7 +67,7 @@ describe("Admin overview", () => {
           userCount: 187,
           growth: {
             ...stats.growth,
-            users: { count: 187, today: 1, thisWeek: 4, thisMonth: 11 },
+            users: { count: 187, last24Hours: 1, last7Days: 4, last30Days: 11 },
           },
         },
       } as PageData,

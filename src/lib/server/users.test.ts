@@ -84,10 +84,30 @@ describe("getAdminStats", () => {
   });
 
   it("returns totals and creation counts for every overview card", async () => {
-    const userStats = { count: 10, today: 0, thisWeek: 3, thisMonth: 10 };
-    const counterStats = { count: 20, today: 1, thisWeek: 5, thisMonth: 12 };
-    const dashboardStats = { count: 3, today: 0, thisWeek: 1, thisMonth: 2 };
-    const teamStats = { count: 2, today: 1, thisWeek: 1, thisMonth: 2 };
+    const userStats = {
+      count: 10,
+      last24Hours: 0,
+      last7Days: 3,
+      last30Days: 10,
+    };
+    const counterStats = {
+      count: 20,
+      last24Hours: 1,
+      last7Days: 5,
+      last30Days: 12,
+    };
+    const dashboardStats = {
+      count: 3,
+      last24Hours: 0,
+      last7Days: 1,
+      last30Days: 2,
+    };
+    const teamStats = {
+      count: 2,
+      last24Hours: 1,
+      last7Days: 1,
+      last30Days: 2,
+    };
     mockFrom
       .mockResolvedValueOnce([userStats])
       .mockResolvedValueOnce([counterStats])
@@ -113,25 +133,25 @@ describe("getAdminStats", () => {
     }
   });
 
-  it("uses inclusive UTC calendar boundaries and excludes future creation dates", async () => {
-    mockFrom.mockResolvedValue([{ count: 0, today: 0, thisWeek: 0, thisMonth: 0 }]);
+  it("uses rolling time windows and excludes future creation dates", async () => {
+    mockFrom.mockResolvedValue([
+      { count: 0, last24Hours: 0, last7Days: 0, last30Days: 0 },
+    ]);
     await getAdminStats();
 
     const dialect = new PgDialect();
     for (const [index, table] of [users, counters, dashboards, teams].entries()) {
       const selection = mockSelect.mock.calls[index][0];
-      for (const [key, period] of [
-        ["today", "day"],
-        ["thisWeek", "week"],
-        ["thisMonth", "month"],
+      for (const [key, interval] of [
+        ["last24Hours", "24 hours"],
+        ["last7Days", "7 days"],
+        ["last30Days", "30 days"],
       ]) {
         const query = dialect.sqlToQuery(selection[key] as SQL);
         const column = dialect.sqlToQuery(table.createdAt.getSQL()).sql;
-        expect(query.sql).toContain(
-          `${column} >= (date_trunc($1, now() at time zone 'UTC') at time zone 'UTC')`,
-        );
+        expect(query.sql).toContain(`${column} >= now() - interval '${interval}'`);
         expect(query.sql).toContain(`${column} <= now()`);
-        expect(query.params).toEqual([period]);
+        expect(query.params).toEqual([]);
       }
     }
   });
