@@ -126,9 +126,5 @@
         </a>
       {/each}
     </div>
-    <p class="text-xs text-slate-500 dark:text-slate-400">
-      New additions among current records. Calendar periods in UTC; weeks start
-      Monday.
-    </p>
   </div>
 </div>
