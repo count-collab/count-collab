@@ -8,6 +8,7 @@
     {
       label: "Total Users",
       value: data.stats.userCount,
+      growth: data.stats.growth.users,
       icon: "people-outline",
       accent: "text-violet-600 dark:text-violet-400",
       bg: "bg-violet-50 dark:bg-violet-900/20",
@@ -17,6 +18,7 @@
     {
       label: "Total Counters",
       value: data.stats.counterCount,
+      growth: data.stats.growth.counters,
       icon: "trending-up-outline",
       accent: "text-emerald-600 dark:text-emerald-400",
       bg: "bg-emerald-50 dark:bg-emerald-900/20",
@@ -26,6 +28,7 @@
     {
       label: "Total Dashboards",
       value: data.stats.dashboardCount,
+      growth: data.stats.growth.dashboards,
       icon: "grid-outline",
       accent: "text-blue-600 dark:text-blue-400",
       bg: "bg-blue-50 dark:bg-blue-900/20",
@@ -35,6 +38,7 @@
     {
       label: "Total Teams",
       value: data.stats.teamCount,
+      growth: data.stats.growth.teams,
       icon: "people-circle-outline",
       accent: "text-amber-600 dark:text-amber-400",
       bg: "bg-amber-50 dark:bg-amber-900/20",
@@ -42,6 +46,12 @@
       href: "/admin/teams",
     },
   ]);
+
+  const periods = [
+    { key: "last24Hours", label: "Last 24 hours" },
+    { key: "last7Days", label: "Last 7 days" },
+    { key: "last30Days", label: "Last 30 days" },
+  ] as const;
 </script>
 
 <MetaTags
@@ -60,34 +70,61 @@
     </p>
   </div>
 
-  <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-    {#each stats as stat (stat.label)}
-      <a
-        href={stat.href}
-        class="group relative overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 transition-all hover:shadow-md hover:border-slate-300 dark:hover:border-slate-600"
-      >
-        <div class="flex items-start justify-between">
-          <div>
-            <p
-              class="text-sm font-medium text-slate-500 dark:text-slate-400"
+  <div class="space-y-3">
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {#each stats as stat (stat.label)}
+        <a
+          href={stat.href}
+          class="group relative overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 transition-all hover:shadow-md hover:border-slate-300 dark:hover:border-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900"
+        >
+          <div class="flex items-start justify-between">
+            <div>
+              <p class="text-sm font-medium text-slate-500 dark:text-slate-400">
+                {stat.label}
+              </p>
+              <p class="mt-2 text-3xl font-bold tabular-nums {stat.accent}">
+                {stat.value.toLocaleString()}
+              </p>
+            </div>
+            <div
+              class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg {stat.iconBg} transition-transform group-hover:scale-110"
             >
-              {stat.label}
-            </p>
-            <p class="mt-2 text-3xl font-bold tabular-nums {stat.accent}">
-              {stat.value.toLocaleString()}
-            </p>
+              <ion-icon
+                name={stat.icon}
+                class={stat.accent}
+                style="font-size: 20px;"
+              ></ion-icon>
+            </div>
           </div>
           <div
-            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg {stat.iconBg} transition-transform group-hover:scale-110"
+            class="mt-5 border-t border-slate-100 pt-4 dark:border-slate-700"
           >
-            <ion-icon
-              name={stat.icon}
-              class={stat.accent}
-              style="font-size: 20px;"
-            ></ion-icon>
+            <p
+              class="mb-3 text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400"
+            >
+              New
+            </p>
+            <dl class="grid grid-cols-3 gap-2">
+              {#each periods as period (period.key)}
+                <div class="min-w-0">
+                  <dt class="text-xs text-slate-500 dark:text-slate-400">
+                    {period.label}
+                  </dt>
+                  <dd
+                    class="mt-1 text-lg font-semibold tabular-nums {stat.growth[
+                      period.key
+                    ] > 0
+                      ? stat.accent
+                      : 'text-slate-500 dark:text-slate-400'}"
+                  >
+                    +{stat.growth[period.key].toLocaleString()}
+                  </dd>
+                </div>
+              {/each}
+            </dl>
           </div>
-        </div>
-      </a>
-    {/each}
+        </a>
+      {/each}
+    </div>
   </div>
 </div>
