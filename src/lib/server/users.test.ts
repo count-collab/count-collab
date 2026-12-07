@@ -83,12 +83,16 @@ describe("getAdminStats", () => {
     mockSelect.mockReturnValue({ from: mockFrom });
   });
 
-  it("returns user, counter, dashboard and team counts", async () => {
+  it("returns totals and creation counts for every overview card", async () => {
+    const userStats = { count: 10, today: 0, thisWeek: 3, thisMonth: 10 };
+    const counterStats = { count: 20, today: 1, thisWeek: 5, thisMonth: 12 };
+    const dashboardStats = { count: 3, today: 0, thisWeek: 1, thisMonth: 2 };
+    const teamStats = { count: 2, today: 1, thisWeek: 1, thisMonth: 2 };
     mockFrom
-      .mockResolvedValueOnce([{ count: 10 }])
-      .mockResolvedValueOnce([{ count: 20 }])
-      .mockResolvedValueOnce([{ count: 3 }])
-      .mockResolvedValueOnce([{ count: 2 }]);
+      .mockResolvedValueOnce([userStats])
+      .mockResolvedValueOnce([counterStats])
+      .mockResolvedValueOnce([dashboardStats])
+      .mockResolvedValueOnce([teamStats]);
 
     const stats = await getAdminStats();
 
@@ -97,21 +101,49 @@ describe("getAdminStats", () => {
       counterCount: 20,
       dashboardCount: 3,
       teamCount: 2,
+      growth: {
+        users: userStats,
+        counters: counterStats,
+        dashboards: dashboardStats,
+        teams: teamStats,
+      },
     });
-    expect(mockFrom).toHaveBeenNthCalledWith(4, teams);
+    for (const [index, table] of [users, counters, dashboards, teams].entries()) {
+      expect(mockFrom).toHaveBeenNthCalledWith(index + 1, table);
+    }
   });
 
-  it("defaults counts to 0 when no rows are returned", async () => {
+  it("uses inclusive UTC calendar boundaries and excludes future creation dates", async () => {
+    mockFrom.mockResolvedValue([{ count: 0, today: 0, thisWeek: 0, thisMonth: 0 }]);
+    await getAdminStats();
+
+    const dialect = new PgDialect();
+    for (const [index, table] of [users, counters, dashboards, teams].entries()) {
+      const selection = mockSelect.mock.calls[index][0];
+      for (const [key, period] of [
+        ["today", "day"],
+        ["thisWeek", "week"],
+        ["thisMonth", "month"],
+      ]) {
+        const query = dialect.sqlToQuery(selection[key] as SQL);
+        const column = dialect.sqlToQuery(table.createdAt.getSQL()).sql;
+        expect(query.sql).toContain(
+          `${column} >= (date_trunc($1, now() at time zone 'UTC') at time zone 'UTC')`,
+        );
+        expect(query.sql).toContain(`${column} <= now()`);
+        expect(query.params).toEqual([period]);
+      }
+    }
+  });
+
+  it("surfaces aggregate query failures instead of showing misleading zeros", async () => {
+    mockFrom.mockRejectedValueOnce(new Error("Database unavailable"));
+    await expect(getAdminStats()).rejects.toThrow("Database unavailable");
+  });
+
+  it("rejects missing aggregate rows", async () => {
     mockFrom.mockResolvedValue([]);
-
-    const stats = await getAdminStats();
-
-    expect(stats).toEqual({
-      userCount: 0,
-      counterCount: 0,
-      dashboardCount: 0,
-      teamCount: 0,
-    });
+    await expect(getAdminStats()).rejects.toThrow("no aggregate row");
   });
 });
 

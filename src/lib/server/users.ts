@@ -149,7 +149,11 @@ export async function deleteUser(
     const blocking = soleOwnedTeams.filter((team) => team.memberCount > 1);
     if (blocking.length > 0) {
       throw new SoleTeamOwnerError(
-        blocking.map(({ id, name, memberCount }) => ({ id, name, memberCount })),
+        blocking.map(({ id, name, memberCount }) => ({
+          id,
+          name,
+          memberCount,
+        })),
       );
     }
 
@@ -245,33 +249,45 @@ export async function setUsername(
   return result.length > 0;
 }
 
-/**
- * Get basic user count and counter count for admin dashboard.
- */
-export async function getAdminStats(): Promise<{
-  userCount: number;
-  counterCount: number;
-  dashboardCount: number;
-  teamCount: number;
-}> {
-  const [userRow] = await db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(users);
-  const [counterRow] = await db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(counters);
-  const [dashboardRow] = await db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(dashboards);
-  const [teamRow] = await db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(teams);
+export async function getAdminStats() {
+  function selection(createdAt: AnyColumn) {
+    const createdSince = (period: "day" | "week" | "month") =>
+      sql<number>`count(*) filter (
+        where ${createdAt} >= (date_trunc(${period}, now() at time zone 'UTC') at time zone 'UTC')
+          and ${createdAt} <= now()
+      )::int`;
+
+    return {
+      count: sql<number>`count(*)::int`,
+      today: createdSince("day"),
+      thisWeek: createdSince("week"),
+      thisMonth: createdSince("month"),
+    };
+  }
+
+  const [[userRow], [counterRow], [dashboardRow], [teamRow]] =
+    await Promise.all([
+      db.select(selection(users.createdAt)).from(users),
+      db.select(selection(counters.createdAt)).from(counters),
+      db.select(selection(dashboards.createdAt)).from(dashboards),
+      db.select(selection(teams.createdAt)).from(teams),
+    ]);
+
+  if (!userRow || !counterRow || !dashboardRow || !teamRow) {
+    throw new Error("Admin statistics query returned no aggregate row");
+  }
 
   return {
-    userCount: userRow?.count ?? 0,
-    counterCount: counterRow?.count ?? 0,
-    dashboardCount: dashboardRow?.count ?? 0,
-    teamCount: teamRow?.count ?? 0,
+    userCount: userRow.count,
+    counterCount: counterRow.count,
+    dashboardCount: dashboardRow.count,
+    teamCount: teamRow.count,
+    growth: {
+      users: userRow,
+      counters: counterRow,
+      dashboards: dashboardRow,
+      teams: teamRow,
+    },
   };
 }
 
