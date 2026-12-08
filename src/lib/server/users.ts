@@ -23,7 +23,12 @@ import {
 } from "$lib/db/schema";
 import { logEvent } from "$lib/server/events";
 import { SoleTeamOwnerError } from "$lib/server/team-limits";
-import { deleteTeamInTx, getSoleOwnedTeams } from "$lib/server/teams";
+import {
+  deleteTeamInTx,
+  getSoleOwnedTeams,
+  listUserTeams,
+  type UserTeam,
+} from "$lib/server/teams";
 import { emitTeamMembershipChanged } from "$lib/utils/socket";
 
 function escapeLikePattern(input: string): string {
@@ -249,28 +254,28 @@ export async function setUsername(
   return result.length > 0;
 }
 
-export async function getAdminStats() {
-  function selection(createdAt: AnyColumn) {
-    const createdWithin = (interval: "24 hours" | "7 days" | "30 days") =>
-      sql<number>`count(*) filter (
+function activitySelection(createdAt: AnyColumn) {
+  const createdWithin = (interval: "24 hours" | "7 days" | "30 days") =>
+    sql<number>`count(*) filter (
         where ${createdAt} >= now() - ${sql.raw(`interval '${interval}'`)}
           and ${createdAt} <= now()
       )::int`;
 
-    return {
-      count: sql<number>`count(*)::int`,
-      last24Hours: createdWithin("24 hours"),
-      last7Days: createdWithin("7 days"),
-      last30Days: createdWithin("30 days"),
-    };
-  }
+  return {
+    count: sql<number>`count(*)::int`,
+    last24Hours: createdWithin("24 hours"),
+    last7Days: createdWithin("7 days"),
+    last30Days: createdWithin("30 days"),
+  };
+}
 
+export async function getAdminStats() {
   const [[userRow], [counterRow], [dashboardRow], [teamRow]] =
     await Promise.all([
-      db.select(selection(users.createdAt)).from(users),
-      db.select(selection(counters.createdAt)).from(counters),
-      db.select(selection(dashboards.createdAt)).from(dashboards),
-      db.select(selection(teams.createdAt)).from(teams),
+      db.select(activitySelection(users.createdAt)).from(users),
+      db.select(activitySelection(counters.createdAt)).from(counters),
+      db.select(activitySelection(dashboards.createdAt)).from(dashboards),
+      db.select(activitySelection(teams.createdAt)).from(teams),
     ]);
 
   if (!userRow || !counterRow || !dashboardRow || !teamRow) {
@@ -305,6 +310,16 @@ export async function getConnectedProviders(userId: string): Promise<string[]> {
 export type UserDetail = {
   user: UserWithRole;
   actionCount: number;
+  teams: UserTeam[];
+  growth: Record<
+    "actions" | "counters" | "dashboards" | "teams",
+    {
+      count: number;
+      last24Hours: number;
+      last7Days: number;
+      last30Days: number;
+    }
+  >;
   ownedCounters: {
     id: string;
     title: string;
@@ -347,9 +362,17 @@ export async function getUserDetail(
 
   if (!user) return null;
 
-  const [totalActions, counterRows, dashboardRows] = await Promise.all([
+  const [
+    [actionStats],
+    counterRows,
+    dashboardRows,
+    userTeams,
+    [counterStats],
+    [dashboardStats],
+    [teamStats],
+  ] = await Promise.all([
     db
-      .select({ count: countFn() })
+      .select(activitySelection(counterHistory.changedAt))
       .from(counterHistory)
       .where(eq(counterHistory.changedBy, userId)),
     db
@@ -378,11 +401,35 @@ export async function getUserDetail(
       .from(dashboards)
       .where(eq(dashboards.ownerId, userId))
       .orderBy(desc(dashboards.updatedAt)),
+    listUserTeams(userId),
+    db
+      .select(activitySelection(counters.createdAt))
+      .from(counters)
+      .where(eq(counters.ownerId, userId)),
+    db
+      .select(activitySelection(dashboards.createdAt))
+      .from(dashboards)
+      .where(eq(dashboards.ownerId, userId)),
+    db
+      .select(activitySelection(teamMembers.joinedAt))
+      .from(teamMembers)
+      .where(eq(teamMembers.userId, userId)),
   ]);
+
+  if (!actionStats || !counterStats || !dashboardStats || !teamStats) {
+    throw new Error("User statistics query returned no aggregate row");
+  }
 
   return {
     user,
-    actionCount: Number(totalActions[0]?.count ?? 0),
+    actionCount: actionStats.count,
+    teams: userTeams,
+    growth: {
+      actions: actionStats,
+      counters: counterStats,
+      dashboards: dashboardStats,
+      teams: teamStats,
+    },
     ownedCounters: counterRows.map((row) => ({
       ...row,
       actionCount: Number(row.actionCount),

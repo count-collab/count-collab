@@ -48,10 +48,12 @@ vi.mock("$lib/server/events", () => ({
 
 const mockGetSoleOwnedTeams = vi.fn();
 const mockDeleteTeamInTx = vi.fn();
+const mockListUserTeams = vi.fn();
 
 vi.mock("$lib/server/teams", () => ({
   getSoleOwnedTeams: (...args: unknown[]) => mockGetSoleOwnedTeams(...args),
   deleteTeamInTx: (...args: unknown[]) => mockDeleteTeamInTx(...args),
+  listUserTeams: (...args: unknown[]) => mockListUserTeams(...args),
 }));
 
 const mockEmitTeamMembershipChanged = vi.fn();
@@ -66,7 +68,14 @@ mockFrom.mockReturnValue({ where: mockWhere });
 mockDelete.mockReturnValue({ where: mockDeleteWhere });
 mockDeleteWhere.mockReturnValue({ returning: mockDeleteReturning });
 
-import { counters, dashboards, teams, users } from "$lib/db/schema";
+import {
+  counterHistory,
+  counters,
+  dashboards,
+  teamMembers,
+  teams,
+  users,
+} from "$lib/db/schema";
 import { logEvent } from "$lib/server/events";
 import { SoleTeamOwnerError } from "$lib/server/team-limits";
 import {
@@ -128,7 +137,12 @@ describe("getAdminStats", () => {
         teams: teamStats,
       },
     });
-    for (const [index, table] of [users, counters, dashboards, teams].entries()) {
+    for (const [index, table] of [
+      users,
+      counters,
+      dashboards,
+      teams,
+    ].entries()) {
       expect(mockFrom).toHaveBeenNthCalledWith(index + 1, table);
     }
   });
@@ -140,7 +154,12 @@ describe("getAdminStats", () => {
     await getAdminStats();
 
     const dialect = new PgDialect();
-    for (const [index, table] of [users, counters, dashboards, teams].entries()) {
+    for (const [index, table] of [
+      users,
+      counters,
+      dashboards,
+      teams,
+    ].entries()) {
       const selection = mockSelect.mock.calls[index][0];
       for (const [key, interval] of [
         ["last24Hours", "24 hours"],
@@ -149,7 +168,9 @@ describe("getAdminStats", () => {
       ]) {
         const query = dialect.sqlToQuery(selection[key] as SQL);
         const column = dialect.sqlToQuery(table.createdAt.getSQL()).sql;
-        expect(query.sql).toContain(`${column} >= now() - interval '${interval}'`);
+        expect(query.sql).toContain(
+          `${column} >= now() - interval '${interval}'`,
+        );
         expect(query.sql).toContain(`${column} <= now()`);
         expect(query.params).toEqual([]);
       }
@@ -198,7 +219,10 @@ describe("deleteUser", () => {
   }
 
   /** Queues the transaction's selects: user row, owner-row lock, one team lock per sole-owned team. */
-  function setupPersonalDeletes(userRows: unknown[], lockedTeamIds: string[] = []) {
+  function setupPersonalDeletes(
+    userRows: unknown[],
+    lockedTeamIds: string[] = [],
+  ) {
     mockTxWhere.mockReturnValueOnce(rows(userRows));
     mockTxWhere.mockReturnValueOnce(rows([]));
     for (const id of lockedTeamIds) {
@@ -254,15 +278,28 @@ describe("deleteUser", () => {
   });
 
   it("deletes teams where the user is the only member before personal resources", async () => {
-    mockGetSoleOwnedTeams.mockResolvedValue([soleTeam("team-1"), soleTeam("team-2")]);
+    mockGetSoleOwnedTeams.mockResolvedValue([
+      soleTeam("team-1"),
+      soleTeam("team-2"),
+    ]);
     setupPersonalDeletes([], ["team-1", "team-2"]);
     mockTxDeleteReturning.mockResolvedValueOnce([{ id: "user-1" }]);
 
     await deleteUser("user-1", "admin-1");
 
     expect(mockDeleteTeamInTx).toHaveBeenCalledTimes(2);
-    expect(mockDeleteTeamInTx).toHaveBeenNthCalledWith(1, tx, "team-1", "admin-1");
-    expect(mockDeleteTeamInTx).toHaveBeenNthCalledWith(2, tx, "team-2", "admin-1");
+    expect(mockDeleteTeamInTx).toHaveBeenNthCalledWith(
+      1,
+      tx,
+      "team-1",
+      "admin-1",
+    );
+    expect(mockDeleteTeamInTx).toHaveBeenNthCalledWith(
+      2,
+      tx,
+      "team-2",
+      "admin-1",
+    );
     expect(mockDeleteTeamInTx.mock.invocationCallOrder[1]).toBeLessThan(
       mockTxDelete.mock.invocationCallOrder[0],
     );
@@ -344,7 +381,10 @@ describe("deleteUser", () => {
   });
 
   it("notifies remaining members of deleted sole-owned teams", async () => {
-    mockGetSoleOwnedTeams.mockResolvedValue([soleTeam("team-1"), soleTeam("team-2")]);
+    mockGetSoleOwnedTeams.mockResolvedValue([
+      soleTeam("team-1"),
+      soleTeam("team-2"),
+    ]);
     mockDeleteTeamInTx
       .mockResolvedValueOnce({
         deleted: true,
@@ -429,6 +469,17 @@ describe("getConnectedProviders", () => {
 });
 
 describe("getUserDetail", () => {
+  const emptyStats = { count: 0, last24Hours: 0, last7Days: 0, last30Days: 0 };
+  const userTeams = [
+    {
+      id: "team-1",
+      name: "Shared team",
+      role: "viewer",
+      memberCount: 3,
+      counterCount: 2,
+      dashboardCount: 1,
+    },
+  ];
   const mockUser = {
     id: "user-1",
     email: "test@example.com",
@@ -454,7 +505,15 @@ describe("getUserDetail", () => {
     // totalActions: select → from → where
     mockSelect.mockReturnValueOnce({ from: mockFrom });
     mockFrom.mockReturnValueOnce({ where: mockWhere });
-    mockWhere.mockResolvedValueOnce([{ count: actionCount }]);
+    mockWhere.mockResolvedValueOnce([
+      {
+        ...emptyStats,
+        count: actionCount,
+        last24Hours: 1,
+        last7Days: 2,
+        last30Days: 3,
+      },
+    ]);
 
     // counterRows: select → from → where → orderBy
     mockSelect.mockReturnValueOnce({ from: mockFrom });
@@ -467,10 +526,21 @@ describe("getUserDetail", () => {
     mockFrom.mockReturnValueOnce({ where: mockWhere });
     mockWhere.mockReturnValueOnce({ orderBy: mockOrderBy });
     mockOrderBy.mockResolvedValueOnce(dashboardRows);
+
+    for (const stats of [
+      { ...emptyStats, count: counterRows.length },
+      { ...emptyStats, count: dashboardRows.length },
+      { ...emptyStats, count: userTeams.length, last7Days: 1, last30Days: 1 },
+    ]) {
+      mockSelect.mockReturnValueOnce({ from: mockFrom });
+      mockFrom.mockReturnValueOnce({ where: mockWhere });
+      mockWhere.mockResolvedValueOnce([stats]);
+    }
   }
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mockListUserTeams.mockResolvedValue(userTeams);
   });
 
   it("returns null when user not found", async () => {
@@ -518,6 +588,13 @@ describe("getUserDetail", () => {
     expect(result).toEqual({
       user: mockUser,
       actionCount: 5,
+      teams: userTeams,
+      growth: {
+        actions: { count: 5, last24Hours: 1, last7Days: 2, last30Days: 3 },
+        counters: { ...emptyStats, count: 1 },
+        dashboards: { ...emptyStats, count: 1 },
+        teams: { ...emptyStats, count: 1, last7Days: 1, last30Days: 1 },
+      },
       ownedCounters: [
         {
           id: "c-1",
@@ -541,8 +618,8 @@ describe("getUserDetail", () => {
         },
       ],
     });
-    // 1 user query + 3 parallel queries
-    expect(mockSelect).toHaveBeenCalledTimes(4);
+    expect(mockSelect).toHaveBeenCalledTimes(7);
+    expect(mockListUserTeams).toHaveBeenCalledWith("user-1");
   });
 
   it("returns zero actionCount when no history exists", async () => {
@@ -565,6 +642,66 @@ describe("getUserDetail", () => {
     expect(result?.ownedCounters).toEqual([]);
     expect(result?.ownedDashboards).toEqual([]);
     expect(result?.actionCount).toBe(2);
+  });
+
+  it("scopes all activity windows to the user and uses membership join dates", async () => {
+    setupUserQuery([mockUser]);
+    setupParallelQueries(5, [], []);
+    await getUserDetail("user-1");
+
+    const dialect = new PgDialect();
+    for (const [index, column, scope] of [
+      [1, counterHistory.changedAt, '"counter_history"."changed_by"'],
+      [4, counters.createdAt, '"counters"."owner_id"'],
+      [5, dashboards.createdAt, '"dashboards"."owner_id"'],
+      [6, teamMembers.joinedAt, '"team_members"."user_id"'],
+    ] as const) {
+      const selection = mockSelect.mock.calls[index][0];
+      for (const [key, interval] of [
+        ["last24Hours", "24 hours"],
+        ["last7Days", "7 days"],
+        ["last30Days", "30 days"],
+      ]) {
+        const query = dialect.sqlToQuery(selection[key] as SQL);
+        const timestamp = dialect.sqlToQuery(column.getSQL()).sql;
+        expect(query.sql).toContain(
+          `${timestamp} >= now() - interval '${interval}'`,
+        );
+        expect(query.sql).toContain(`${timestamp} <= now()`);
+      }
+      const filter = dialect.sqlToQuery(mockWhere.mock.calls[index][0] as SQL);
+      expect(filter.sql).toBe(`${scope} = $1`);
+      expect(filter.params).toEqual(["user-1"]);
+    }
+  });
+
+  it("returns no memberships for a user without teams", async () => {
+    setupUserQuery([mockUser]);
+    setupParallelQueries(0, [], []);
+    mockListUserTeams.mockResolvedValueOnce([]);
+    const result = await getUserDetail("user-1");
+    expect(result?.teams).toEqual([]);
+  });
+
+  it("surfaces membership query failures", async () => {
+    setupUserQuery([mockUser]);
+    setupParallelQueries(0, [], []);
+    mockListUserTeams.mockRejectedValueOnce(new Error("Database unavailable"));
+    await expect(getUserDetail("user-1")).rejects.toThrow(
+      "Database unavailable",
+    );
+  });
+
+  it("rejects missing aggregate rows", async () => {
+    setupUserQuery([mockUser]);
+    mockSelect.mockReturnValue({ from: mockFrom });
+    mockFrom.mockReturnValue({ where: mockWhere });
+    mockWhere.mockReturnValue(
+      Object.assign(Promise.resolve([]), {
+        orderBy: () => Promise.resolve([]),
+      }),
+    );
+    await expect(getUserDetail("user-1")).rejects.toThrow("no aggregate row");
   });
 });
 
