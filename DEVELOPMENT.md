@@ -34,6 +34,12 @@ Rate limiting keys on `event.getClientAddress()`; raw `X-Forwarded-For` is never
 
 Only set `ADDRESS_HEADER` if the app is reachable exclusively through a proxy that overwrites or appends that header; otherwise clients can spoof it. The deploy action writes `ORIGIN` and, via the optional `address-header` / `xff-depth` inputs, `ADDRESS_HEADER` and `XFF_DEPTH`.
 
+### PostHog analytics
+
+The browser SDK is initialized in `src/hooks.client.ts` with `cookieless_mode: "always"` and sends events through the same-origin `/ingest` proxy (`src/lib/server/posthog-proxy.ts`). PostHog identifies cookieless visitors by hashing the client IP and user agent on its servers, so the proxy must keep forwarding `user-agent` and the resolved client address as `x-forwarded-for`.
+
+Cookieless mode only works if the PostHog project has it enabled: **Settings → Project → Web analytics → Enable cookieless tracking**. Without it, PostHog accepts the requests but discards every client event, so the browser shows no errors. Server-side `posthog-node` events still arrive. Check this setting whenever you point the app at a new PostHog project or change `cookieless_mode`. After a deploy that touches analytics, confirm that `$pageview` events from the production host still reach the project.
+
 ## Dependency Security Checks
 
 The [Dependency Audit workflow](.github/workflows/dependency-audit.yml) checks
