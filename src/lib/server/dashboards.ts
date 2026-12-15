@@ -22,6 +22,7 @@ import type {
 } from "$lib/db/schema";
 import {
   dashboardFollowers,
+  dashboardItems,
   dashboardMembers,
   dashboards as dashboardsTable,
   teamMembers,
@@ -29,6 +30,7 @@ import {
   users,
 } from "$lib/db/schema";
 import { mapTeamRoleToDashboardRole, maxDashboardRole } from "$lib/roles";
+import { type DashboardSearchResult, SEARCH_LIMIT } from "$lib/search";
 import { escapeLikePattern, generateShareToken } from "$lib/server/crypto";
 import { refitDashboardItems } from "$lib/server/dashboard-items";
 import { logEvent } from "$lib/server/events";
@@ -359,6 +361,60 @@ function dashboardTeamMemberJoin(userId: string) {
     eq(teamMembers.teamId, dashboardsTable.teamId),
     eq(teamMembers.userId, userId),
   );
+}
+
+export async function searchDashboards(
+  userId: string | null,
+  query: string,
+): Promise<DashboardSearchResult[]> {
+  const accessible = userId
+    ? sql<boolean>`coalesce(${or(
+        personallyOwnedDashboard(userId),
+        isNotNull(dashboardMembers.userId),
+        isNotNull(teamMembers.userId),
+      )}, false)`
+    : sql<boolean>`false`;
+  const pattern = `%${escapeLikePattern(query.trim())}%`;
+
+  let searchQuery = db
+    .select({
+      id: dashboardsTable.id,
+      title: dashboardsTable.title,
+      description: dashboardsTable.description,
+      isAccessible: accessible,
+      counterCount: sql<number>`(
+        select count(distinct ${dashboardItems.counterId})
+        from ${dashboardItems}
+        where ${dashboardItems.dashboardId} = ${dashboardsTable}."id"
+      )`.mapWith(Number),
+    })
+    .from(dashboardsTable)
+    .$dynamic();
+  if (userId) {
+    searchQuery = searchQuery
+      .leftJoin(dashboardMembers, directDashboardMemberJoin(userId))
+      .leftJoin(teamMembers, dashboardTeamMemberJoin(userId));
+  }
+
+  return searchQuery
+    .where(
+      and(
+        or(
+          accessible,
+          inArray(dashboardsTable.visibilityMode, publicDashboardVisibilityModes),
+        ),
+        or(
+          ilike(dashboardsTable.title, pattern),
+          ilike(dashboardsTable.description, pattern),
+        ),
+      ),
+    )
+    .orderBy(
+      ...(userId ? [desc(accessible)] : []),
+      desc(dashboardsTable.updatedAt),
+      asc(dashboardsTable.id),
+    )
+    .limit(SEARCH_LIMIT);
 }
 
 /**
