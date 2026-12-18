@@ -345,6 +345,9 @@ test("opens with the shortcut, searches dashboards with counts, and navigates", 
   );
   await page.keyboard.press(isMac ? "Meta+k" : "Control+k");
   const dialog = page.getByRole("dialog", { name: "Search", exact: true });
+  await expect(
+    dialog.getByText("Arrow keys to choose / Enter to open / Esc to close"),
+  ).toBeVisible();
   await dialog.getByRole("combobox").fill(prefix);
   await expect(dialog.getByRole("option")).toHaveCount(10);
   await expect(
@@ -413,6 +416,9 @@ test("search is accessible from the floating mobile button", async ({
     .getByRole("button", { name: "Search counters and dashboards" })
     .click();
   const dialog = page.getByRole("dialog", { name: "Search", exact: true });
+  await expect(
+    dialog.getByText("Arrow keys to choose / Enter to open / Esc to close"),
+  ).toBeHidden();
   await dialog.getByRole("combobox").fill(prefix);
   await expect(dialog.getByRole("option")).toHaveCount(10);
   await expect(dialog.getByRole("option").first()).toBeInViewport();

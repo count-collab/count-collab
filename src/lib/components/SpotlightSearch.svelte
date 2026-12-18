@@ -306,7 +306,7 @@
         {/if}
       </div>
       <p
-        class="border-t border-slate-100 pt-3 text-xs text-slate-400 dark:border-slate-800"
+        class="hidden border-t border-slate-100 pt-3 text-xs text-slate-400 sm:block dark:border-slate-800"
       >
         Arrow keys to choose / Enter to open / Esc to close
       </p>
