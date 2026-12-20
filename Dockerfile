@@ -1,49 +1,73 @@
-FROM node:24-alpine
+FROM node:24-alpine AS base
 
-# Set image label
 LABEL org.opencontainers.image.source=https://github.com/count-collab/count-collab
 
 WORKDIR /app
 
-# Install bun
-RUN npm install -g bun@1.4.4
+RUN npm install --global bun@1.4.4
 
-# Copy package files
+FROM base AS dependencies
+
 COPY package.json bun.lock ./
+RUN --mount=type=cache,target=/root/.bun/install/cache \
+    bun install --frozen-lockfile
 
-# Install dependencies
-RUN bun install --frozen-lockfile
+FROM dependencies AS build
 
-# Build info args (passed from CI where git is available)
 ARG BUILD_COMMIT=unknown
 ARG BUILD_BRANCH=unknown
-ENV BUILD_COMMIT=$BUILD_COMMIT
-ENV BUILD_BRANCH=$BUILD_BRANCH
-
-# Public env vars required at build time for SvelteKit $env/static/public
 ARG PUBLIC_POSTHOG_PROJECT_TOKEN=""
 ARG PUBLIC_POSTHOG_HOST=""
 
-# Copy application code
+ENV BUILD_COMMIT=$BUILD_COMMIT
+ENV BUILD_BRANCH=$BUILD_BRANCH
+
 COPY . .
 
-# Build application with public env vars available
 RUN PUBLIC_POSTHOG_PROJECT_TOKEN=$PUBLIC_POSTHOG_PROJECT_TOKEN \
     PUBLIC_POSTHOG_HOST=$PUBLIC_POSTHOG_HOST \
     bun run build
 
-# Setup cron job for inactive counter cleanup (daily at 3 AM UTC)
-RUN echo '0 3 * * * . /app/.env.cron && cd /app && bun run scripts/cleanup-inactive-counters.ts >> /var/log/cron.log 2>&1' > /etc/crontabs/app \
-    && chmod 0644 /etc/crontabs/app
+FROM base AS production-dependencies
 
-# Copy and prepare entrypoint
-COPY entrypoint.sh ./
-RUN chmod +x entrypoint.sh
+COPY package.json bun.lock ./
+RUN --mount=type=cache,target=/root/.bun/install/cache \
+    bun install --production --frozen-lockfile
 
-# Expose port
-EXPOSE 3000
+FROM base AS runtime
 
-# Start application
+ARG BUILD_COMMIT=unknown
+ARG BUILD_BRANCH=unknown
+
 ENV NODE_ENV=production
 ENV LOG_LEVEL=info
-CMD ["./entrypoint.sh"]
+ENV BUILD_COMMIT=$BUILD_COMMIT
+ENV BUILD_BRANCH=$BUILD_BRANCH
+
+COPY --from=production-dependencies --chown=node:node /app/node_modules ./node_modules
+COPY --from=build --chown=node:node /app/build ./build
+COPY --from=build --chown=node:node /app/scripts/migrate.ts /app/scripts/cleanup-inactive-counters.ts ./scripts/
+COPY --from=build --chown=node:node /app/src/lib/db/migrations ./src/lib/db/migrations
+COPY --from=build --chown=node:node /app/src/lib/db/schema.ts ./src/lib/db/schema.ts
+COPY --from=build --chown=node:node /app/src/lib/dashboard-grid.ts ./src/lib/dashboard-grid.ts
+COPY --from=build --chown=node:node /app/src/lib/server/counter-limits.ts ./src/lib/server/counter-limits.ts
+COPY --chown=node:node package.json ./
+
+RUN printf '%s\n' '0 3 * * * cd /app && bun --env-file=/tmp/count-collab-cron.env run scripts/cleanup-inactive-counters.ts >> /proc/1/fd/1 2>&1' > /etc/crontabs/node \
+    && chmod 0644 /etc/crontabs/node
+
+RUN printf '%s\n' \
+    '#!/bin/sh' \
+    ': "${DATABASE_URL:?DATABASE_URL must be set}"' \
+    'umask 077' \
+    'printf "DATABASE_URL=%s\n" "$DATABASE_URL" > /tmp/count-collab-cron.env' \
+    'crond -l 2' \
+    'exec node build' \
+    > /usr/local/bin/container-entrypoint \
+    && chmod 0755 /usr/local/bin/container-entrypoint
+
+EXPOSE 3000
+
+USER node
+
+CMD ["/usr/local/bin/container-entrypoint"]

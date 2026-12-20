@@ -3,6 +3,7 @@
   import { afterNavigate, goto, invalidateAll } from "$app/navigation";
   import { page } from "$app/state";
   import InvitationHint from "$lib/components/InvitationHint.svelte";
+  import SearchLauncher from "$lib/components/SearchLauncher.svelte";
   import SiteFooter from "$lib/components/SiteFooter.svelte";
   import ThemeToggle from "$lib/components/ThemeToggle.svelte";
   import ToastContainer, {
@@ -494,6 +495,8 @@
     </div>
   </div>
 </nav>
+
+<SearchLauncher />
 
 <main
   class="flex-1 flex flex-col max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full"

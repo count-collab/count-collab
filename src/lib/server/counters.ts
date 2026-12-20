@@ -32,6 +32,7 @@ import {
   users,
 } from "$lib/db/schema";
 import { mapTeamRoleToCounterRole, maxCounterRole } from "$lib/roles";
+import { type CounterSearchResult, SEARCH_LIMIT } from "$lib/search";
 import { createCache } from "$lib/server/cache";
 import {
   CounterOverflowError,
@@ -514,6 +515,56 @@ function counterTeamMemberJoin(userId: string) {
     eq(teamMembers.teamId, countersTable.teamId),
     eq(teamMembers.userId, userId),
   );
+}
+
+export async function searchCounters(
+  userId: string | null,
+  query: string,
+): Promise<CounterSearchResult[]> {
+  const accessible = userId
+    ? sql<boolean>`coalesce(${or(
+        personallyOwnedCounter(userId),
+        isNotNull(counterMembers.userId),
+        isNotNull(teamMembers.userId),
+      )}, false)`
+    : sql<boolean>`false`;
+  const pattern = `%${escapeLikePattern(query.trim())}%`;
+
+  let searchQuery = db
+    .select({
+      id: countersTable.id,
+      title: countersTable.title,
+      description: countersTable.description,
+      count: countersTable.count,
+      isAccessible: accessible,
+    })
+    .from(countersTable)
+    .$dynamic();
+  if (userId) {
+    searchQuery = searchQuery
+      .leftJoin(counterMembers, directCounterMemberJoin(userId))
+      .leftJoin(teamMembers, counterTeamMemberJoin(userId));
+  }
+
+  return searchQuery
+    .where(
+      and(
+        or(
+          accessible,
+          inArray(countersTable.visibilityMode, publicCounterVisibilityModes),
+        ),
+        or(
+          ilike(countersTable.title, pattern),
+          ilike(countersTable.description, pattern),
+        ),
+      ),
+    )
+    .orderBy(
+      ...(userId ? [desc(accessible)] : []),
+      desc(countersTable.updatedAt),
+      asc(countersTable.id),
+    )
+    .limit(SEARCH_LIMIT);
 }
 
 /**
