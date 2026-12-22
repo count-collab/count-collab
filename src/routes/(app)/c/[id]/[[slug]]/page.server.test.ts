@@ -6,12 +6,16 @@ const {
   mockCanManageMembers,
   mockCanIncrementPrivateCounter,
   mockCheckCounterCooldown,
+  mockGetCounterAccess,
+  mockIsFollowingCounter,
 } = vi.hoisted(() => ({
   mockGetCounter: vi.fn(),
   mockCanViewPrivateCounter: vi.fn(),
   mockCanManageMembers: vi.fn(),
   mockCanIncrementPrivateCounter: vi.fn(),
   mockCheckCounterCooldown: vi.fn(),
+  mockGetCounterAccess: vi.fn(),
+  mockIsFollowingCounter: vi.fn(),
 }));
 
 // Only the goals query (select/from/where/orderBy) is reached in these tests
@@ -35,11 +39,11 @@ vi.mock("$lib/server/authorize", () => ({
   canIncrementPrivateCounter: mockCanIncrementPrivateCounter,
   canManageMembers: mockCanManageMembers,
   canViewPrivateCounter: mockCanViewPrivateCounter,
-  getCounterAccess: vi.fn(),
+  getCounterAccess: mockGetCounterAccess,
 }));
 vi.mock("$lib/server/followers", () => ({
   getCounterFollowerCount: vi.fn(),
-  isFollowingCounter: vi.fn(),
+  isFollowingCounter: mockIsFollowingCounter,
 }));
 vi.mock("$lib/server/invitations", () => ({ getCounterInvitations: vi.fn() }));
 vi.mock("$lib/server/members", () => ({ getCounterMembers: vi.fn() }));
@@ -198,9 +202,11 @@ describe("counter page share token exposure", () => {
     mockCanManageMembers.mockResolvedValue(false);
     mockCanViewPrivateCounter.mockResolvedValue(true);
     mockCanIncrementPrivateCounter.mockResolvedValue("forbidden");
+    mockGetCounterAccess.mockResolvedValue({ effectiveRole: "viewer" });
+    mockIsFollowingCounter.mockResolvedValue(false);
   });
 
-  it("includes the token only in the manager-only field for managers", async () => {
+  it("includes the token only in the dedicated field for managers", async () => {
     mockCanManageMembers.mockResolvedValue(true);
 
     const data = await loadData(
@@ -209,6 +215,22 @@ describe("counter page share token exposure", () => {
 
     expect(data.shareToken).toBe("tok123");
     expect(data.counter).not.toHaveProperty("shareToken");
+  });
+
+  it("returns the token to members who can count and to people who saved it", async () => {
+    mockGetCounterAccess.mockResolvedValue({ effectiveRole: "incrementer" });
+    const member = await loadData(
+      makeEvent({ userId: "member", slug: "secret-plans" }),
+    );
+    expect(member.shareToken).toBe("tok123");
+    expect(member.counter).not.toHaveProperty("shareToken");
+
+    mockGetCounterAccess.mockResolvedValue({ effectiveRole: null });
+    mockIsFollowingCounter.mockResolvedValue(true);
+    const saver = await loadData(
+      makeEvent({ userId: "saver", slug: "secret-plans" }),
+    );
+    expect(saver.shareToken).toBe("tok123");
   });
 
   it("omits the token for a signed-in viewer", async () => {

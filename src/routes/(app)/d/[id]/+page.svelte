@@ -5,9 +5,12 @@ import { browser } from "$app/environment";
   import { goto, invalidate } from "$app/navigation";
   import AddCounterOverlay from "$lib/components/AddCounterOverlay.svelte";
   import DashboardSettingsOverlay from "$lib/components/DashboardSettingsOverlay.svelte";
+  import LeaveModal from "$lib/components/LeaveModal.svelte";
   import MetaTags from "$lib/components/MetaTags.svelte";
   import Modal from "$lib/components/Modal.svelte";
+  import ResourceHeader from "$lib/components/ResourceHeader.svelte";
   import RollingNumber from "$lib/components/RollingNumber.svelte";
+  import ShareSheet from "$lib/components/ShareSheet.svelte";
   import SharingOverlay from "$lib/components/SharingOverlay.svelte";
   import { counterUrl } from "$lib/counter";
   import type { DashboardVisibilityMode } from "$lib/db/schema";
@@ -19,7 +22,7 @@ import { browser } from "$app/environment";
   } from "$lib/stores/dashboards";
   import { rateLimit } from "$lib/stores/ratelimit";
   import { subscribeRoom } from "$lib/stores/socket";
-  import { resolveRoomToken } from "$lib/utils/socket-rooms";
+  import { resolveShareToken } from "$lib/utils/socket-rooms";
   import type { PageData } from "./$types";
 
   const { data }: { data: PageData } = $props();
@@ -31,7 +34,7 @@ import { browser } from "$app/environment";
   const visibilityDescriptions: Record<DashboardVisibilityMode, string> = {
     public: "Anyone with the link can view.",
     private:
-      "Only invited members or people with the private link can access it.",
+      "Only people you invite or share the link with.",
   };
   const visibilityBadgeClasses: Record<DashboardVisibilityMode, string> = {
     public:
@@ -75,7 +78,29 @@ import { browser } from "$app/environment";
   let isDeleting = $state(false);
 
   // Share modal state
-  let showShareModal = $state(false);
+  let showShareSheet = $state(false);
+  let showPeopleOverlay = $state(false);
+  let showLeaveModal = $state(false);
+
+  const canLeave = $derived(data.isDirectMember && !data.canManage);
+  const shareToken = $derived(
+    browser ? resolveShareToken(data, window.location.href) : data.shareToken,
+  );
+  const isFullLink = $derived(visibilityMode !== "private" || !!shareToken);
+  const shareRole = $derived(
+    data.isOwner
+      ? "owner"
+      : (data.memberRole ?? (data.session?.user ? "user" : "guest")),
+  );
+
+  async function handleLeft() {
+    // A private page is no longer accessible without the role
+    if (visibilityMode === "private" && !data.hasValidToken && !data.teamRole) {
+      await goto("/home");
+      return;
+    }
+    await invalidate(`dashboard:${data.dashboard.id}`);
+  }
 
   // Actions dropdown state
   let showActionsMenu = $state(false);
@@ -235,8 +260,8 @@ import { browser } from "$app/environment";
     const base = browser
       ? `${window.location.origin}/d/${data.dashboard.id}`
       : `/d/${data.dashboard.id}`;
-    if (visibilityMode === "private" && data.shareToken) {
-      return `${base}?token=${data.shareToken}`;
+    if (visibilityMode === "private" && shareToken) {
+      return `${base}?token=${shareToken}`;
     }
     return base;
   });
@@ -441,7 +466,7 @@ import { browser } from "$app/environment";
     const leaveRoom = subscribeRoom(
       "dashboard",
       data.dashboard.id,
-      resolveRoomToken(data, window.location.href),
+      resolveShareToken(data, window.location.href),
     );
     const unsubs = [
       onDashboardUpdated((payload) => {
@@ -479,25 +504,26 @@ import { browser } from "$app/environment";
 
 <div class="flex flex-col min-h-[calc(100vh-8rem)]">
   <!-- Header -->
-  <header class="pb-6">
-    <div class="flex items-start justify-between gap-2">
-      <div class="min-w-0 flex-1">
-        <h1
-          class="text-xl font-bold text-slate-900 dark:text-slate-100 break-words"
-        >
-          {data.dashboard.title}
-        </h1>
-        {#if data.dashboard.description}
-          <p
-            class="text-sm text-slate-500 dark:text-slate-400 mt-0.5 break-words"
-          >
-            {data.dashboard.description}
-          </p>
-        {/if}
-      </div>
+  <ResourceHeader
+    title={data.dashboard.title}
+    description={data.dashboard.description}
+  >
+    {#snippet actions()}
+      <button
+        type="button"
+        onclick={() => (showShareSheet = true)}
+        class="shrink-0 text-sm rounded-lg transition inline-flex items-center justify-center gap-1.5 w-9 h-9 text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 sm:border sm:border-slate-300 sm:text-inherit sm:hover:bg-slate-50 dark:sm:border-slate-600 dark:sm:text-inherit dark:sm:hover:bg-slate-700"
+      >
+        <ion-icon
+          name="share-social-outline"
+          class="text-xl sm:text-base"
+          aria-hidden="true"
+        ></ion-icon>
+        <span class="max-sm:sr-only">Share</span>
+      </button>
 
       <!-- Desktop action buttons -->
-      <div class="hidden sm:flex gap-2 shrink-0 ml-4">
+      <div class="hidden sm:flex gap-2 shrink-0">
         {#if canFollow}
           {#if data.isFollowing}
             <button
@@ -521,17 +547,6 @@ import { browser } from "$app/environment";
               Follow
             </button>
           {/if}
-        {/if}
-        {#if data.canManage || !!data.memberRole}
-          <button
-            type="button"
-            onclick={() => (showShareModal = true)}
-            class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg hover:bg-slate-50 transition inline-flex items-center gap-1.5 dark:border-slate-600 dark:hover:bg-slate-700"
-          >
-            <ion-icon name="share-social-outline" style="font-size: 16px;"
-            ></ion-icon>
-            Share
-          </button>
         {/if}
         {#if data.canEdit}
           <button
@@ -557,6 +572,16 @@ import { browser } from "$app/environment";
             Edit
           </button>
         {/if}
+        {#if canLeave}
+          <button
+            type="button"
+            onclick={() => (showLeaveModal = true)}
+            class="px-3 py-1.5 text-sm border border-red-300 text-red-600 rounded-lg hover:bg-red-50 transition inline-flex items-center gap-1.5 dark:border-red-600 dark:text-red-400 dark:hover:bg-red-900/20"
+          >
+            <ion-icon name="exit-outline" style="font-size: 16px;"></ion-icon>
+            Leave
+          </button>
+        {/if}
         {#if data.canDelete}
           <button
             type="button"
@@ -570,7 +595,7 @@ import { browser } from "$app/environment";
       </div>
 
       <!-- Mobile actions dropdown -->
-      {#if data.canManage || !!data.memberRole || data.canEdit || data.canDelete || canFollow}
+      {#if data.canEdit || data.canDelete || canLeave || canFollow}
         <div class="relative sm:hidden shrink-0">
           <button
             type="button"
@@ -622,20 +647,6 @@ import { browser } from "$app/environment";
                   </button>
                 {/if}
               {/if}
-              {#if data.canManage || !!data.memberRole}
-                <button
-                  type="button"
-                  onclick={() => {
-                    showActionsMenu = false;
-                    showShareModal = true;
-                  }}
-                  class="w-full flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-700"
-                >
-                  <ion-icon name="share-social-outline" style="font-size: 16px;"
-                  ></ion-icon>
-                  Share
-                </button>
-              {/if}
               {#if data.canEdit}
                 <button
                   type="button"
@@ -678,6 +689,20 @@ import { browser } from "$app/environment";
                   Edit
                 </button>
               {/if}
+              {#if canLeave}
+                <button
+                  type="button"
+                  onclick={() => {
+                    showActionsMenu = false;
+                    showLeaveModal = true;
+                  }}
+                  class="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20"
+                >
+                  <ion-icon name="exit-outline" style="font-size: 16px;"
+                  ></ion-icon>
+                  Leave
+                </button>
+              {/if}
               {#if data.canDelete}
                 <button
                   type="button"
@@ -696,10 +721,9 @@ import { browser } from "$app/environment";
           {/if}
         </div>
       {/if}
-    </div>
+    {/snippet}
 
-    <!-- Tags row -->
-    <div class="flex flex-wrap items-center gap-2 mt-2">
+    {#snippet details()}
       <span
         class="text-xs px-2 py-0.5 rounded-full {visibilityBadgeClasses[
           visibilityMode
@@ -759,8 +783,8 @@ import { browser } from "$app/environment";
         {new Date(data.dashboard.createdAt).toLocaleDateString()}
         · Updated {new Date(data.dashboard.updatedAt).toLocaleString()}
       </span>
-    </div>
-  </header>
+    {/snippet}
+  </ResourceHeader>
 
   <!-- Error message -->
   {#if errorMessage}
@@ -1068,24 +1092,40 @@ import { browser } from "$app/environment";
   {/if}
 </div>
 
-<!-- Share Overlay -->
-<SharingOverlay
-  bind:open={showShareModal}
+<ShareSheet
+  bind:open={showShareSheet}
   type="dashboard"
-  entityId={data.dashboard.id}
   entityTitle={data.dashboard.title}
   {shareUrl}
-  shareToken={data.shareToken}
   {visibilityMode}
-  members={data.members}
-  invitations={data.invitations}
-  canManage={data.canManage}
-  isDirectMember={data.isDirectMember}
-  currentUserId={data.session?.user?.id ?? null}
-  team={data.team}
-  teamLinked={data.teamRole !== null}
-  onupdate={() => invalidate(`dashboard:${data.dashboard.id}`)}
+  {isFullLink}
+  role={shareRole}
+  onmanage={data.canManage ? () => (showPeopleOverlay = true) : undefined}
 />
+
+{#if data.canManage}
+  <SharingOverlay
+    bind:open={showPeopleOverlay}
+    type="dashboard"
+    entityId={data.dashboard.id}
+    {visibilityMode}
+    members={data.members}
+    invitations={data.invitations}
+    team={data.team}
+    teamLinked={data.teamRole !== null}
+    onupdate={() => invalidate(`dashboard:${data.dashboard.id}`)}
+  />
+{/if}
+
+{#if canLeave && data.session?.user?.id}
+  <LeaveModal
+    bind:open={showLeaveModal}
+    type="dashboard"
+    entityId={data.dashboard.id}
+    userId={data.session.user.id}
+    onleft={handleLeft}
+  />
+{/if}
 
 <!-- Edit Overlay -->
 <DashboardSettingsOverlay

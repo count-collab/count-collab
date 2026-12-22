@@ -1,5 +1,6 @@
 <script lang="ts">
   import FullscreenOverlay from "$lib/components/FullscreenOverlay.svelte";
+  import Modal from "$lib/components/Modal.svelte";
   import RoleDialog from "$lib/components/RoleDialog.svelte";
   import {
     counterRoleDescriptions,
@@ -28,15 +29,9 @@
     open: boolean;
     type: "counter" | "dashboard";
     entityId: string;
-    entityTitle: string;
-    shareUrl: string;
-    shareToken: string | null;
     visibilityMode: "public" | "private" | "public_readonly";
     members: Member[];
     invitations: Invitation[];
-    canManage: boolean;
-    isDirectMember: boolean;
-    currentUserId: string | null;
     team?: { id: string; name: string } | null;
     teamLinked?: boolean;
     onupdate: () => void;
@@ -46,15 +41,9 @@
     open = $bindable(),
     type,
     entityId,
-    entityTitle,
-    shareUrl,
-    shareToken,
     visibilityMode,
     members,
     invitations,
-    canManage,
-    isDirectMember,
-    currentUserId,
     team = null,
     teamLinked = false,
     onupdate,
@@ -114,19 +103,6 @@
     };
     roleDialogError = null;
     showRoleDialog = true;
-  }
-
-  // Copy link state
-  let copySuccess = $state(false);
-
-  async function copyShareLink() {
-    try {
-      await navigator.clipboard.writeText(shareUrl);
-      copySuccess = true;
-      setTimeout(() => (copySuccess = false), 2000);
-    } catch {
-      // fallback: text is already select-all
-    }
   }
 
   // Invite state
@@ -237,6 +213,8 @@
     }
   }
 
+  let memberRemoved = $state(false);
+
   async function handleRemoveMember(userId: string) {
     try {
       const response = await fetch(
@@ -246,6 +224,8 @@
         },
       );
       if (response.ok) {
+        memberRemoved = true;
+        resetDone = false;
         onupdate();
       }
     } catch {
@@ -253,186 +233,116 @@
     }
   }
 
-  // Leave state
-  let showLeaveConfirm = $state(false);
-  let isLeaving = $state(false);
+  // Reset link state
+  let showResetModal = $state(false);
+  let isResetting = $state(false);
+  let resetError = $state<string | null>(null);
+  let resetDone = $state(false);
 
-  async function handleLeave() {
-    if (isLeaving || !currentUserId) return;
-    isLeaving = true;
+  async function handleResetLink() {
+    if (isResetting) return;
+    isResetting = true;
+    resetError = null;
 
     try {
       const response = await fetch(
-        `/${typePrefix}/${entityId}/members/${currentUserId}`,
-        {
-          method: "DELETE",
-        },
+        `/api/${type}s/${entityId}/share-token/regenerate`,
+        { method: "POST" },
       );
-      if (response.ok) {
-        onupdate();
-        close();
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        resetError = body.error ?? body.message ?? "Failed to reset the link.";
+        return;
       }
+      showResetModal = false;
+      memberRemoved = false;
+      resetDone = true;
+      onupdate();
     } catch {
-      // silently fail
+      resetError = "Network error. Please try again.";
     } finally {
-      isLeaving = false;
+      isResetting = false;
     }
   }
 
   function close() {
-    showLeaveConfirm = false;
+    memberRemoved = false;
+    resetDone = false;
+    resetError = null;
     inviteError = null;
     inviteSuccess = null;
     inviteUsername = "";
     inviteRole = "viewer";
     open = false;
   }
-
-  const visibilityBadgeClasses: Record<string, string> = {
-    public:
-      "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400",
-    public_readonly:
-      "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400",
-    private:
-      "bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300",
-  };
-
-  const visibilityLabels: Record<string, string> = {
-    public: "Public",
-    public_readonly: "Read-only",
-    private: "Private",
-  };
 </script>
 
 <FullscreenOverlay
   bind:open
-  title="Sharing"
+  title="People with access"
   onclose={close}
-  footer={canManage ? doneFooter : undefined}
+  footer={doneFooter}
 >
-        <!-- Section 1: Shareable Link -->
+        <!-- Invite member -->
         <section class="space-y-4">
-          <h3 class="text-lg font-semibold text-slate-900 dark:text-slate-100">
-            Shareable link
+          <h3
+            class="text-lg font-semibold text-slate-900 dark:text-slate-100"
+          >
+            Invite member
           </h3>
-          <div class="flex items-center gap-2">
-            <p
-              class="flex-1 text-sm text-slate-500 bg-slate-50 rounded-md px-3 py-2 font-mono select-all truncate dark:text-slate-400 dark:bg-slate-700"
-            >
-              {shareUrl}
-            </p>
+          <div class="flex gap-2 items-end">
+            <div class="flex-1">
+              <label
+                class="block text-xs text-slate-500 dark:text-slate-400 mb-1"
+                for="sharing-invite-username">Username</label
+              >
+              <input
+                id="sharing-invite-username"
+                type="text"
+                bind:value={inviteUsername}
+                placeholder="username"
+                class="w-full h-9 rounded-md border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 text-sm focus:border-blue-500 focus:outline-none dark:bg-slate-700 dark:text-slate-100 dark:border-slate-600 dark:placeholder:text-slate-500 dark:focus:border-blue-400"
+              />
+            </div>
+            <div>
+              <label
+                class="block text-xs text-slate-500 dark:text-slate-400 mb-1"
+                for="sharing-invite-role">Role</label
+              >
+              <select
+                id="sharing-invite-role"
+                bind:value={inviteRole}
+                class="h-9 rounded-md border border-slate-300 px-3 text-sm bg-white text-slate-900 focus:border-blue-500 focus:outline-none dark:bg-slate-700 dark:text-slate-100 dark:border-slate-600 dark:focus:border-blue-400"
+              >
+                {#each roleOptions as opt}
+                  <option value={opt.value}>{opt.label}</option>
+                {/each}
+              </select>
+            </div>
             <button
               type="button"
-              onclick={copyShareLink}
-              class="shrink-0 px-3 py-2 text-sm border border-slate-300 rounded-lg hover:bg-slate-50 transition inline-flex items-center gap-1.5 dark:border-slate-600 dark:hover:bg-slate-700"
+              onclick={handleInvite}
+              disabled={isInviting || !inviteUsername.trim()}
+              class="h-9 px-4 text-sm bg-blue-600 text-white rounded-md hover:bg-blue-700 transition disabled:opacity-50"
             >
-              {#if copySuccess}
-                <ion-icon
-                  name="checkmark-outline"
-                  style="font-size: 16px;"
-                  class="text-green-600 dark:text-green-400"
-                ></ion-icon>
-                Copied
-              {:else}
-                <ion-icon name="copy-outline" style="font-size: 16px;"
-                ></ion-icon>
-                Copy
-              {/if}
+              Invite
             </button>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2">
-            {#if visibilityMode === "public_readonly"}
-              <span
-                class="text-xs px-2 py-0.5 rounded-full {visibilityBadgeClasses.public}"
-              >
-                Public
-              </span>
-              <span
-                class="text-xs px-2 py-0.5 rounded-full {visibilityBadgeClasses.public_readonly}"
-              >
-                read-only
-              </span>
-            {:else}
-              <span
-                class="text-xs px-2 py-0.5 rounded-full {visibilityBadgeClasses[
-                  visibilityMode
-                ]}"
-              >
-                {visibilityLabels[visibilityMode]}
-              </span>
-            {/if}
-          </div>
-
-          {#if visibilityMode === "private" && shareToken}
-            <p class="text-xs text-amber-600 dark:text-amber-400">
-              Anyone with this link can access this private {entityLabel}.
+          {#if inviteError}
+            <p class="text-sm text-red-600 dark:text-red-400">
+              {inviteError}
+            </p>
+          {/if}
+          {#if inviteSuccess}
+            <p class="text-sm text-green-600 dark:text-green-400">
+              {inviteSuccess}
             </p>
           {/if}
         </section>
 
-        <!-- Section 2: Invite Member -->
-        {#if canManage}
-          <section class="space-y-4">
-            <h3
-              class="text-lg font-semibold text-slate-900 dark:text-slate-100"
-            >
-              Invite member
-            </h3>
-            <div class="flex gap-2 items-end">
-              <div class="flex-1">
-                <label
-                  class="block text-xs text-slate-500 dark:text-slate-400 mb-1"
-                  for="sharing-invite-username">Username</label
-                >
-                <input
-                  id="sharing-invite-username"
-                  type="text"
-                  bind:value={inviteUsername}
-                  placeholder="username"
-                  class="w-full h-9 rounded-md border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 text-sm focus:border-blue-500 focus:outline-none dark:bg-slate-700 dark:text-slate-100 dark:border-slate-600 dark:placeholder:text-slate-500 dark:focus:border-blue-400"
-                />
-              </div>
-              <div>
-                <label
-                  class="block text-xs text-slate-500 dark:text-slate-400 mb-1"
-                  for="sharing-invite-role">Role</label
-                >
-                <select
-                  id="sharing-invite-role"
-                  bind:value={inviteRole}
-                  class="h-9 rounded-md border border-slate-300 px-3 text-sm bg-white text-slate-900 focus:border-blue-500 focus:outline-none dark:bg-slate-700 dark:text-slate-100 dark:border-slate-600 dark:focus:border-blue-400"
-                >
-                  {#each roleOptions as opt}
-                    <option value={opt.value}>{opt.label}</option>
-                  {/each}
-                </select>
-              </div>
-              <button
-                type="button"
-                onclick={handleInvite}
-                disabled={isInviting || !inviteUsername.trim()}
-                class="h-9 px-4 text-sm bg-blue-600 text-white rounded-md hover:bg-blue-700 transition disabled:opacity-50"
-              >
-                Invite
-              </button>
-            </div>
-
-            {#if inviteError}
-              <p class="text-sm text-red-600 dark:text-red-400">
-                {inviteError}
-              </p>
-            {/if}
-            {#if inviteSuccess}
-              <p class="text-sm text-green-600 dark:text-green-400">
-                {inviteSuccess}
-              </p>
-            {/if}
-          </section>
-        {/if}
-
-        <!-- Section 3: Pending Invitations -->
-        {#if canManage && invitations.length > 0}
+        <!-- Pending invitations -->
+        {#if invitations.length > 0}
           <section class="space-y-4">
             <h3
               class="text-lg font-semibold text-slate-900 dark:text-slate-100"
@@ -510,159 +420,181 @@
           </section>
         {/if}
 
-        <!-- Section 4: Members (only visible to managers) -->
-        {#if canManage}
+        <!-- Members -->
+        <section class="space-y-4">
+          <h3
+            class="text-lg font-semibold text-slate-900 dark:text-slate-100"
+          >
+            Members
+          </h3>
+          {#if team}
+            <div
+              class="flex items-center gap-3 rounded-lg bg-slate-50 dark:bg-slate-800 px-3 py-3"
+            >
+              <div
+                class="w-8 h-8 shrink-0 rounded-full bg-slate-200 flex items-center justify-center text-slate-600 dark:bg-slate-700 dark:text-slate-400"
+              >
+                <ion-icon name="people-outline" aria-hidden="true"></ion-icon>
+              </div>
+              <p class="text-sm text-slate-700 dark:text-slate-300">
+                Members of
+                {#if teamLinked}
+                  <a
+                    href="/t/{team.id}"
+                    class="font-medium text-blue-600 dark:text-blue-400 hover:underline"
+                    >{team.name}</a
+                  >
+                {:else}
+                  <span class="font-medium">{team.name}</span>
+                {/if}
+                have access via their team role
+              </p>
+            </div>
+          {/if}
+          {#if members.length > 0}
+            <ul class="divide-y divide-slate-200 dark:divide-slate-700">
+              {#each members as member (member.id)}
+                <li class="flex items-center justify-between py-3">
+                  <div class="flex items-center gap-3">
+                    {#if member.image}
+                      <img
+                        src={member.image}
+                        alt=""
+                        class="w-8 h-8 rounded-full"
+                      />
+                    {:else}
+                      <div
+                        class="w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center text-xs text-slate-600 dark:bg-slate-700 dark:text-slate-400"
+                      >
+                        {(member.username ?? "?")[0]}
+                      </div>
+                    {/if}
+                    <div>
+                      <p
+                        class="text-sm font-medium text-slate-900 dark:text-slate-100"
+                      >
+                        {member.username ?? "Unknown"}
+                      </p>
+                      <p class="text-xs text-slate-400 dark:text-slate-500">
+                        {getRoleLabel(member.role)}
+                      </p>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onclick={() => openRoleDialog("member", member)}
+                      class="inline-flex items-center justify-center p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-slate-100 dark:text-slate-500 dark:hover:text-blue-400 dark:hover:bg-slate-800 transition-colors"
+                      aria-label="Edit role for {member.username ?? 'user'}"
+                      title="Edit role for {member.username ?? 'user'}"
+                    >
+                      <ion-icon
+                        name="pencil"
+                        class="block"
+                        style="font-size: 18px;"
+                        aria-hidden="true"
+                      ></ion-icon>
+                    </button>
+                    <button
+                      type="button"
+                      onclick={() => handleRemoveMember(member.userId)}
+                      class="inline-flex items-center justify-center p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 dark:text-slate-500 dark:hover:text-red-400 dark:hover:bg-red-900/20 transition-colors"
+                      aria-label="Remove {member.username ?? 'user'}"
+                      title="Remove {member.username ?? 'user'}"
+                    >
+                      <ion-icon
+                        name="trash-outline"
+                        class="block"
+                        style="font-size: 18px;"
+                        aria-hidden="true"
+                      ></ion-icon>
+                    </button>
+                  </div>
+                </li>
+              {/each}
+            </ul>
+          {:else if !team}
+            <p class="text-sm text-slate-500 dark:text-slate-400">
+              No members yet.
+            </p>
+          {/if}
+        </section>
+
+        {#if visibilityMode === "private"}
           <section class="space-y-4">
             <h3
               class="text-lg font-semibold text-slate-900 dark:text-slate-100"
             >
-              Members
+              Private link
             </h3>
-            {#if team}
-              <div
-                class="flex items-center gap-3 rounded-lg bg-slate-50 dark:bg-slate-800 px-3 py-3"
-              >
-                <div
-                  class="w-8 h-8 shrink-0 rounded-full bg-slate-200 flex items-center justify-center text-slate-600 dark:bg-slate-700 dark:text-slate-400"
-                >
-                  <ion-icon name="people-outline" aria-hidden="true"></ion-icon>
-                </div>
-                <p class="text-sm text-slate-700 dark:text-slate-300">
-                  Members of
-                  {#if teamLinked}
-                    <a
-                      href="/t/{team.id}"
-                      class="font-medium text-blue-600 dark:text-blue-400 hover:underline"
-                      >{team.name}</a
-                    >
-                  {:else}
-                    <span class="font-medium">{team.name}</span>
-                  {/if}
-                  have access via their team role
+            <p class="text-sm text-slate-600 dark:text-slate-400">
+              Anyone with the full link has access, even without being a member.
+              Reset it to make the old link stop working.
+            </p>
+            <div aria-live="polite">
+              {#if memberRemoved}
+                <p class="text-sm text-amber-600 dark:text-amber-400">
+                  The person you removed may still have the link. Reset it to end
+                  that access.
                 </p>
-              </div>
-            {/if}
-            {#if members.length > 0}
-              <ul class="divide-y divide-slate-200 dark:divide-slate-700">
-                {#each members as member (member.id)}
-                  <li class="flex items-center justify-between py-3">
-                    <div class="flex items-center gap-3">
-                      {#if member.image}
-                        <img
-                          src={member.image}
-                          alt=""
-                          class="w-8 h-8 rounded-full"
-                        />
-                      {:else}
-                        <div
-                          class="w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center text-xs text-slate-600 dark:bg-slate-700 dark:text-slate-400"
-                        >
-                          {(member.username ?? "?")[0]}
-                        </div>
-                      {/if}
-                      <div>
-                        <p
-                          class="text-sm font-medium text-slate-900 dark:text-slate-100"
-                        >
-                          {member.username ?? "Unknown"}
-                        </p>
-                        {#if canManage}
-                          <p class="text-xs text-slate-400 dark:text-slate-500">
-                            {getRoleLabel(member.role)}
-                          </p>
-                        {/if}
-                      </div>
-                    </div>
-                    <div class="flex items-center gap-2">
-                      {#if canManage}
-                        <button
-                          type="button"
-                          onclick={() => openRoleDialog("member", member)}
-                          class="inline-flex items-center justify-center p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-slate-100 dark:text-slate-500 dark:hover:text-blue-400 dark:hover:bg-slate-800 transition-colors"
-                          aria-label="Edit role for {member.username ?? 'user'}"
-                          title="Edit role for {member.username ?? 'user'}"
-                        >
-                          <ion-icon
-                            name="pencil"
-                            class="block"
-                            style="font-size: 18px;"
-                            aria-hidden="true"
-                          ></ion-icon>
-                        </button>
-                        <button
-                          type="button"
-                          onclick={() => handleRemoveMember(member.userId)}
-                          class="inline-flex items-center justify-center p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 dark:text-slate-500 dark:hover:text-red-400 dark:hover:bg-red-900/20 transition-colors"
-                          aria-label="Remove {member.username ?? 'user'}"
-                          title="Remove {member.username ?? 'user'}"
-                        >
-                          <ion-icon
-                            name="trash-outline"
-                            class="block"
-                            style="font-size: 18px;"
-                            aria-hidden="true"
-                          ></ion-icon>
-                        </button>
-                      {:else}
-                        <span
-                          class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300"
-                        >
-                          {getRoleLabel(member.role)}
-                        </span>
-                      {/if}
-                    </div>
-                  </li>
-                {/each}
-              </ul>
-            {:else if !team}
-              <p class="text-sm text-slate-500 dark:text-slate-400">
-                No members yet.
-              </p>
-            {/if}
-          </section>
-        {/if}
-
-        <!-- Section 5: Leave -->
-        {#if isDirectMember && !canManage}
-          <section class="space-y-4">
-            {#if showLeaveConfirm}
-              <div
-                class="rounded-xl border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20 p-4 space-y-3"
-              >
-                <p class="text-sm text-red-700 dark:text-red-300">
-                  Are you sure you want to leave this {entityLabel}? You will
-                  lose your current role.
+              {:else if resetDone}
+                <p class="text-sm text-green-600 dark:text-green-400">
+                  Link reset. Share the new link from the share menu.
                 </p>
-                <div class="flex items-center gap-3">
-                  <button
-                    type="button"
-                    onclick={handleLeave}
-                    disabled={isLeaving}
-                    class="px-4 py-2 text-sm bg-red-600 text-white rounded-lg hover:bg-red-700 transition disabled:opacity-50"
-                  >
-                    {isLeaving ? "Leaving…" : "Confirm leave"}
-                  </button>
-                  <button
-                    type="button"
-                    onclick={() => (showLeaveConfirm = false)}
-                    class="text-sm text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 transition-colors"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            {:else}
-              <button
-                type="button"
-                onclick={() => (showLeaveConfirm = true)}
-                class="px-4 py-2 text-sm text-red-600 border border-red-300 rounded-lg hover:bg-red-50 transition dark:text-red-400 dark:border-red-700 dark:hover:bg-red-900/20"
-              >
-                Leave {entityLabel}
-              </button>
-            {/if}
+              {/if}
+            </div>
+            <button
+              type="button"
+              onclick={() => {
+                resetError = null;
+                showResetModal = true;
+              }}
+              class="px-3 py-2 text-sm border border-slate-300 rounded-lg hover:bg-slate-50 transition inline-flex items-center gap-1.5 dark:border-slate-600 dark:hover:bg-slate-700"
+            >
+              <ion-icon
+                name="refresh-outline"
+                style="font-size: 16px;"
+                aria-hidden="true"
+              ></ion-icon>
+              Reset link
+            </button>
           </section>
         {/if}
 </FullscreenOverlay>
+
+<Modal
+  bind:open={showResetModal}
+  title="Reset private link?"
+  maxWidth="max-w-sm"
+  describedBy="reset-link-description"
+>
+  <p id="reset-link-description" class="text-slate-600 dark:text-slate-400">
+    The old link stops working, and people who saved this {entityLabel} lose it.
+    Members keep their access.
+  </p>
+  <div aria-live="polite">
+    {#if resetError}
+      <p class="text-sm text-red-600 dark:text-red-400">{resetError}</p>
+    {/if}
+  </div>
+  <div class="flex items-center justify-end gap-3">
+    <button
+      type="button"
+      onclick={() => (showResetModal = false)}
+      class="text-sm text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 transition-colors"
+    >
+      Cancel
+    </button>
+    <button
+      type="button"
+      onclick={handleResetLink}
+      disabled={isResetting}
+      class="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-600 focus:ring-offset-2 dark:focus:ring-offset-slate-900 disabled:opacity-50 disabled:cursor-not-allowed"
+    >
+      {isResetting ? "Resetting…" : "Reset link"}
+    </button>
+  </div>
+</Modal>
 
 {#if roleDialogMember}
   {@const target = roleDialogMember}

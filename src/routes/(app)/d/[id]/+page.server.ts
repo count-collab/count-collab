@@ -26,7 +26,10 @@ import {
 } from "$lib/server/followers";
 import { logger } from "$lib/server/logger";
 import { withoutShareToken } from "$lib/server/public-columns";
-import { hasValidShareToken } from "$lib/server/share-token";
+import {
+  canShareFullDashboardLink,
+  hasValidShareToken,
+} from "$lib/server/share-token";
 import { getActingTeamRole } from "$lib/server/team-authorize";
 import { getTeam, listEditableTeams } from "$lib/server/teams";
 import { dashboardIdSchema } from "$lib/utils/validation";
@@ -178,7 +181,14 @@ export const load: PageServerLoad = async ({
     canDelete,
     canManage,
     isOwner,
-    shareToken: canManage ? (dashboard.shareToken ?? null) : null,
+    // Link visitors already hold the token in their URL, so it is never echoed to them
+    shareToken: canShareFullDashboardLink({
+      canManage,
+      effectiveRole: memberRole,
+      isSaved: isFollowing,
+    })
+      ? (dashboard.shareToken ?? null)
+      : null,
     members,
     invitations,
     memberRole,

@@ -11,11 +11,14 @@ import { untrack } from "svelte";
   import FloatingUsername from "$lib/components/FloatingUsername.svelte";
   import GoalsSidebar from "$lib/components/GoalsSidebar.svelte";
   import HistoryEntry from "$lib/components/HistoryEntry.svelte";
+  import LeaveModal from "$lib/components/LeaveModal.svelte";
   import MetaTags from "$lib/components/MetaTags.svelte";
   import Modal from "$lib/components/Modal.svelte";
   import PersonalStats from "$lib/components/PersonalStats.svelte";
+  import ResourceHeader from "$lib/components/ResourceHeader.svelte";
   import RollingNumber from "$lib/components/RollingNumber.svelte";
   import Scoreboard from "$lib/components/Scoreboard.svelte";
+  import ShareSheet from "$lib/components/ShareSheet.svelte";
   import SharingOverlay from "$lib/components/SharingOverlay.svelte";
   import Sparkline from "$lib/components/Sparkline.svelte";
   import { counterUrl } from "$lib/counter";
@@ -23,7 +26,7 @@ import { untrack } from "svelte";
   import { onCounterUpdated } from "$lib/stores/counters";
   import { rateLimit } from "$lib/stores/ratelimit";
   import { subscribeRoom } from "$lib/stores/socket";
-  import { resolveRoomToken } from "$lib/utils/socket-rooms";
+  import { resolveShareToken } from "$lib/utils/socket-rooms";
   import type { PageData } from "./$types";
 
   const { data }: { data: PageData } = $props();
@@ -36,7 +39,7 @@ import { untrack } from "svelte";
     public: "Anyone with the link can view and increment.",
     public_readonly: "Anyone can view. Only invited members can increment.",
     private:
-      "Only invited members or people with the private link can access it.",
+      "Only people you invite or share the link with.",
   };
   const visibilityBadgeClasses: Record<CounterVisibilityMode, string> = {
     public:
@@ -109,7 +112,29 @@ import { untrack } from "svelte";
   let isDeleting = $state(false);
 
   // Share modal state
-  let showShareModal = $state(false);
+  let showShareSheet = $state(false);
+  let showPeopleOverlay = $state(false);
+  let showLeaveModal = $state(false);
+
+  const canLeave = $derived(data.isDirectMember && !data.canManage);
+  const shareToken = $derived(
+    browser ? resolveShareToken(data, window.location.href) : data.shareToken,
+  );
+  const isFullLink = $derived(visibilityMode !== "private" || !!shareToken);
+  const shareRole = $derived(
+    data.isOwner
+      ? "owner"
+      : (data.memberRole ?? (data.session?.user ? "user" : "guest")),
+  );
+
+  async function handleLeft() {
+    // A private page is no longer accessible without the role
+    if (visibilityMode === "private" && !data.hasValidToken && !data.teamRole) {
+      await goto("/home");
+      return;
+    }
+    await invalidate(`counter:${data.counter.id}`);
+  }
 
   // Actions dropdown state
   let showActionsMenu = $state(false);
@@ -127,8 +152,8 @@ import { untrack } from "svelte";
   const shareUrl = $derived.by(() => {
     const path = counterUrl(data.counter.id, data.counter.title);
     const base = browser ? `${window.location.origin}${path}` : path;
-    if (!data.counter.isPublic && data.shareToken) {
-      return `${base}?token=${data.shareToken}`;
+    if (visibilityMode === "private" && shareToken) {
+      return `${base}?token=${shareToken}`;
     }
     return base;
   });
@@ -149,6 +174,13 @@ import { untrack } from "svelte";
   }
 
   const displayCount = $derived(optimisticCount ?? data.counter.count);
+  // Approximate width of the rendered number in em, so long counts shrink to fit the screen
+  const countWidthEm = $derived.by(() => {
+    const digits = String(Math.abs(displayCount)).length;
+    const separators = Math.floor((digits - 1) / 3);
+    const digitEm = 0.68;
+    return (digits + separators / 2) * digitEm + (displayCount < 0 ? 0.5 : 0);
+  });
   const displayUpdatedAt = $derived(
     optimisticUpdatedAt ?? data.counter.updatedAt,
   );
@@ -314,7 +346,7 @@ import { untrack } from "svelte";
     const leaveRoom = subscribeRoom(
       "counter",
       data.counter.id,
-      resolveRoomToken(data, window.location.href),
+      resolveShareToken(data, window.location.href),
     );
     const unsubscribe = onCounterUpdated((payload) => {
       if (payload.counterId !== data.counter.id) return;
@@ -353,25 +385,27 @@ import { untrack } from "svelte";
 
 <div class="flex flex-col min-h-[calc(100vh-8rem)]">
   <!-- Header bar -->
-  <header class="pb-4">
-    <div class="flex items-start justify-between gap-2">
-      <div class="min-w-0 flex-1">
-        <h1
-          class="text-xl font-bold text-slate-900 dark:text-slate-100 break-words"
-        >
-          {data.counter.title}
-        </h1>
-        {#if data.counter.description}
-          <p
-            class="text-sm text-slate-500 dark:text-slate-400 mt-0.5 break-words max-h-[3.75rem] overflow-y-auto"
-          >
-            {data.counter.description}
-          </p>
-        {/if}
-      </div>
+  <ResourceHeader
+    title={data.counter.title}
+    description={data.counter.description}
+    descriptionClass="sm:max-h-[3.75rem] sm:overflow-y-auto"
+  >
+    {#snippet actions()}
+      <button
+        type="button"
+        onclick={() => (showShareSheet = true)}
+        class="shrink-0 text-sm rounded-lg transition inline-flex items-center justify-center gap-1.5 w-9 h-9 text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 sm:border sm:border-slate-300 sm:text-inherit sm:hover:bg-slate-50 dark:sm:border-slate-600 dark:sm:text-inherit dark:sm:hover:bg-slate-700"
+      >
+        <ion-icon
+          name="share-social-outline"
+          class="text-xl sm:text-base"
+          aria-hidden="true"
+        ></ion-icon>
+        <span class="max-sm:sr-only">Share</span>
+      </button>
 
       <!-- Desktop action buttons -->
-      <div class="hidden sm:flex gap-2 shrink-0 ml-4">
+      <div class="hidden sm:flex gap-2 shrink-0">
         {#if canFollow}
           {#if data.isFollowing}
             <button
@@ -396,17 +430,6 @@ import { untrack } from "svelte";
             </button>
           {/if}
         {/if}
-        {#if data.canManage || data.isMember}
-          <button
-            type="button"
-            onclick={() => (showShareModal = true)}
-            class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg hover:bg-slate-50 transition inline-flex items-center gap-1.5 dark:border-slate-600 dark:hover:bg-slate-700"
-          >
-            <ion-icon name="share-social-outline" style="font-size: 16px;"
-            ></ion-icon>
-            Share
-          </button>
-        {/if}
         {#if data.canEdit}
           <button
             type="button"
@@ -415,6 +438,16 @@ import { untrack } from "svelte";
           >
             <ion-icon name="create-outline" style="font-size: 16px;"></ion-icon>
             Edit
+          </button>
+        {/if}
+        {#if canLeave}
+          <button
+            type="button"
+            onclick={() => (showLeaveModal = true)}
+            class="px-3 py-1.5 text-sm border border-red-300 text-red-600 rounded-lg hover:bg-red-50 transition inline-flex items-center gap-1.5 dark:border-red-600 dark:text-red-400 dark:hover:bg-red-900/20"
+          >
+            <ion-icon name="exit-outline" style="font-size: 16px;"></ion-icon>
+            Leave
           </button>
         {/if}
         {#if data.canDelete}
@@ -430,7 +463,7 @@ import { untrack } from "svelte";
       </div>
 
       <!-- Mobile actions dropdown -->
-      {#if data.canManage || data.isMember || data.canEdit || data.canDelete || canFollow}
+      {#if data.canEdit || data.canDelete || canLeave || canFollow}
         <div class="relative sm:hidden shrink-0">
           <button
             type="button"
@@ -483,20 +516,6 @@ import { untrack } from "svelte";
                   </button>
                 {/if}
               {/if}
-              {#if data.canManage || data.isMember}
-                <button
-                  type="button"
-                  onclick={() => {
-                    showActionsMenu = false;
-                    showShareModal = true;
-                  }}
-                  class="w-full flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-700"
-                >
-                  <ion-icon name="share-social-outline" style="font-size: 16px;"
-                  ></ion-icon>
-                  Share
-                </button>
-              {/if}
               {#if data.canEdit}
                 <button
                   type="button"
@@ -509,6 +528,20 @@ import { untrack } from "svelte";
                   <ion-icon name="create-outline" style="font-size: 16px;"
                   ></ion-icon>
                   Edit
+                </button>
+              {/if}
+              {#if canLeave}
+                <button
+                  type="button"
+                  onclick={() => {
+                    showActionsMenu = false;
+                    showLeaveModal = true;
+                  }}
+                  class="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20"
+                >
+                  <ion-icon name="exit-outline" style="font-size: 16px;"
+                  ></ion-icon>
+                  Leave
                 </button>
               {/if}
               {#if data.canDelete}
@@ -529,10 +562,9 @@ import { untrack } from "svelte";
           {/if}
         </div>
       {/if}
-    </div>
+    {/snippet}
 
-    <!-- Tags row -->
-    <div class="flex flex-wrap items-center gap-2 mt-2">
+    {#snippet details()}
       <CounterBadges
         {visibilityMode}
         ownership={data.isOwner ? "owner" : null}
@@ -585,6 +617,9 @@ import { untrack } from "svelte";
         {new Date(data.counter.createdAt).toLocaleDateString()}
         · Updated {new Date(displayUpdatedAt).toLocaleString()}
       </span>
+    {/snippet}
+
+    {#snippet notice()}
       {#if data.autoDeleteInfo?.showWarning}
         <span
           class="text-xs text-amber-600 dark:text-amber-400 inline-flex items-center gap-1 cursor-help"
@@ -603,15 +638,15 @@ import { untrack } from "svelte";
           {/if}
         </span>
       {/if}
-    </div>
-  </header>
+    {/snippet}
+  </ResourceHeader>
 
   <div class="relative flex-1 flex flex-col">
     <!-- Main counter area -->
     <div class="flex-1 flex flex-col">
       <!-- Counter — centered focal point -->
       <section
-        class="relative min-h-[65vh] flex flex-col items-center justify-center py-6 select-none"
+        class="relative flex-1 min-h-[50vh] sm:flex-none sm:min-h-[65vh] flex flex-col items-center justify-center py-6 select-none"
       >
         <div
           class="absolute bottom-0 h-2/3 left-1/2 w-screen -translate-x-1/2 pointer-events-none"
@@ -626,7 +661,8 @@ import { untrack } from "svelte";
             oncomplete={removeFloatingUsername}
           />
           <p
-            class="text-8xl sm:text-9xl font-extrabold tabular-nums transition-colors duration-300 {displayCount <
+            style="font-size: min(var(--count-size), calc((100vw - 3rem) / {countWidthEm}))"
+            class="[--count-size:6rem] sm:[--count-size:8rem] leading-none font-extrabold tabular-nums transition-colors duration-300 {displayCount <
             0
               ? 'text-red-500 dark:text-red-400'
               : 'text-blue-600 dark:text-blue-400'}"
@@ -761,24 +797,40 @@ import { untrack } from "svelte";
 
 </div>
 
-<!-- Share Overlay -->
-<SharingOverlay
-  bind:open={showShareModal}
+<ShareSheet
+  bind:open={showShareSheet}
   type="counter"
-  entityId={data.counter.id}
   entityTitle={data.counter.title}
   {shareUrl}
-  shareToken={data.shareToken}
   {visibilityMode}
-  members={data.members}
-  invitations={data.invitations}
-  canManage={data.canManage}
-  isDirectMember={data.isDirectMember}
-  currentUserId={data.session?.user?.id ?? null}
-  team={data.team}
-  teamLinked={data.teamRole !== null}
-  onupdate={() => invalidate(`counter:${data.counter.id}`)}
+  {isFullLink}
+  role={shareRole}
+  onmanage={data.canManage ? () => (showPeopleOverlay = true) : undefined}
 />
+
+{#if data.canManage}
+  <SharingOverlay
+    bind:open={showPeopleOverlay}
+    type="counter"
+    entityId={data.counter.id}
+    {visibilityMode}
+    members={data.members}
+    invitations={data.invitations}
+    team={data.team}
+    teamLinked={data.teamRole !== null}
+    onupdate={() => invalidate(`counter:${data.counter.id}`)}
+  />
+{/if}
+
+{#if canLeave && data.session?.user?.id}
+  <LeaveModal
+    bind:open={showLeaveModal}
+    type="counter"
+    entityId={data.counter.id}
+    userId={data.session.user.id}
+    onleft={handleLeft}
+  />
+{/if}
 
 <!-- Delete Confirmation -->
 <Modal

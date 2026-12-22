@@ -298,7 +298,7 @@
       value: "private",
       label: "Private",
       icon: "lock-closed-outline",
-      desc: "Only invited members can access",
+      desc: "Only people you invite or share the link with",
     },
   ];
 
