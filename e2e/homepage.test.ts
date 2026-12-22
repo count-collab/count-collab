@@ -1,4 +1,18 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Locator, test } from "@playwright/test";
+
+/** Measure elements in the same frame, so a page that is still settling can't shift them apart. */
+function measure(container: Locator, selectors: string[]) {
+  return container.evaluate(
+    (root, list) =>
+      list.map((selector) => {
+        const element = root.querySelector(selector);
+        const box = element?.getBoundingClientRect();
+        if (!box?.width) throw new Error(`${selector} is not visible`);
+        return { x: box.x, y: box.y, width: box.width, height: box.height };
+      }),
+    selectors,
+  );
+}
 
 test.describe("Homepage", () => {
   test("should display the welcome heading", async ({ page }) => {
@@ -76,26 +90,23 @@ test.describe("Homepage", () => {
     page,
   }) => {
     await page.goto("/?landing");
-    const indicator = page.locator("#use-cases details:not([open]) .indicator").first();
-    const compactTitle = page
-      .locator("#use-cases details:not([open]) .compact-title")
-      .first();
+    const card = page.locator("#use-cases details:not([open])").first();
 
     for (const width of [1440, 375]) {
       await page.setViewportSize({ width, height: 900 });
-      const circle = await indicator.boundingBox();
-      const icon = await indicator.locator("svg").boundingBox();
-      expect(circle).not.toBeNull();
-      expect(icon).not.toBeNull();
-      if (!circle || !icon) throw new Error("Expand indicator is not visible");
+      const [circle, icon] = await measure(card, [
+        ".indicator",
+        ".indicator svg",
+      ]);
       expect(icon.x + icon.width / 2).toBeCloseTo(circle.x + circle.width / 2);
       expect(icon.y + icon.height / 2).toBeCloseTo(circle.y + circle.height / 2);
       if (width > 767) {
-        const title = await compactTitle.boundingBox();
-        expect(title).not.toBeNull();
-        if (!title) throw new Error("Collapsed card title is not visible");
+        const [circleBelow, title] = await measure(card, [
+          ".indicator",
+          ".compact-title",
+        ]);
         expect(title.x + title.width / 2).toBeCloseTo(
-          circle.x + circle.width / 2,
+          circleBelow.x + circleBelow.width / 2,
         );
       }
     }
@@ -115,9 +126,10 @@ test.describe("Homepage", () => {
         if (!(await card.evaluate((element) => element.hasAttribute("open")))) {
           await card.locator("summary").click();
         }
-        const heading = await card.locator(".expanded-title").boundingBox();
-        const description = await card.locator("p").boundingBox();
-        if (!heading || !description) throw new Error("Card text is not visible");
+        const [heading, description] = await measure(card, [
+          ".expanded-title",
+          "p",
+        ]);
         const gap = description.y - (heading.y + heading.height);
         expect(gap).toBeGreaterThanOrEqual(8);
         expect(gap).toBeLessThanOrEqual(16);

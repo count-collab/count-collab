@@ -168,7 +168,8 @@ test("invite flow: owner invites member as editor, member accepts and shows in M
   const invite = await ownerRequest.post(`/t/${team.id}/members`, {
     data: { username: member.username, role: "editor" },
   });
-  expect(invite.status()).toBe(201);
+  // 200 for every username, so the response does not reveal which accounts exist
+  expect(invite.status()).toBe(200);
 
   // Not a member until the invitation is accepted
   expect((await memberRequest.get(`/t/${team.id}`)).status()).toBe(404);
