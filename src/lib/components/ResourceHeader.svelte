@@ -95,7 +95,7 @@
     onclick={() => (expanded = !expanded)}
     aria-expanded={expanded}
     aria-controls="{uid}-details"
-    class="toggle sm:hidden relative justify-self-center min-h-11 px-4 text-sm font-medium text-blue-600 dark:text-blue-400 inline-flex items-center gap-1 {faded
+    class="toggle sm:hidden relative justify-self-start min-h-11 -mb-3 pr-4 text-xs font-medium text-slate-900/60 dark:text-white/60 inline-flex items-center gap-1 {faded
       ? '-mt-7'
       : ''}"
   >
@@ -105,7 +105,7 @@
       class="transition-transform motion-reduce:transition-none {expanded
         ? 'rotate-180'
         : ''}"
-      style="font-size: 14px;"
+      style="font-size: 12px;"
       aria-hidden="true"
     ></ion-icon>
   </button>

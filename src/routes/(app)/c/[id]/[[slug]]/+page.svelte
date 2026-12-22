@@ -21,7 +21,7 @@ import { untrack } from "svelte";
   import ShareSheet from "$lib/components/ShareSheet.svelte";
   import SharingOverlay from "$lib/components/SharingOverlay.svelte";
   import Sparkline from "$lib/components/Sparkline.svelte";
-  import { counterUrl } from "$lib/counter";
+  import { counterUrl, countWidthEm } from "$lib/counter";
   import type { CounterVisibilityMode } from "$lib/db/schema";
   import { onCounterUpdated } from "$lib/stores/counters";
   import { rateLimit } from "$lib/stores/ratelimit";
@@ -174,13 +174,6 @@ import { untrack } from "svelte";
   }
 
   const displayCount = $derived(optimisticCount ?? data.counter.count);
-  // Approximate width of the rendered number in em, so long counts shrink to fit the screen
-  const countWidthEm = $derived.by(() => {
-    const digits = String(Math.abs(displayCount)).length;
-    const separators = Math.floor((digits - 1) / 3);
-    const digitEm = 0.68;
-    return (digits + separators / 2) * digitEm + (displayCount < 0 ? 0.5 : 0);
-  });
   const displayUpdatedAt = $derived(
     optimisticUpdatedAt ?? data.counter.updatedAt,
   );
@@ -412,10 +405,11 @@ import { untrack } from "svelte";
               type="button"
               onclick={handleUnfollow}
               disabled={isProcessingFollow}
+              title="Remove from saved"
               class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg hover:bg-slate-50 transition inline-flex items-center gap-1.5 dark:border-slate-600 dark:hover:bg-slate-700 disabled:opacity-50"
             >
               <ion-icon name="bookmark" style="font-size: 16px;"></ion-icon>
-              Unfollow
+              Saved
             </button>
           {:else}
             <button
@@ -426,7 +420,7 @@ import { untrack } from "svelte";
             >
               <ion-icon name="bookmark-outline" style="font-size: 16px;"
               ></ion-icon>
-              Follow
+              Save
             </button>
           {/if}
         {/if}
@@ -498,7 +492,7 @@ import { untrack } from "svelte";
                   >
                     <ion-icon name="bookmark" style="font-size: 16px;"
                     ></ion-icon>
-                    Unfollow
+                    Remove from saved
                   </button>
                 {:else}
                   <button
@@ -512,7 +506,7 @@ import { untrack } from "svelte";
                   >
                     <ion-icon name="bookmark-outline" style="font-size: 16px;"
                     ></ion-icon>
-                    Follow
+                    Save
                   </button>
                 {/if}
               {/if}
@@ -576,16 +570,16 @@ import { untrack } from "svelte";
         <span
           class="text-xs px-2 py-0.5 rounded-full bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400"
         >
-          Followed
+          Saved
         </span>
       {/if}
       {#if data.followerCount > 0}
         <span
           class="text-xs text-slate-400 dark:text-slate-500 inline-flex items-center gap-1"
         >
-          <ion-icon name="people-outline" style="font-size: 14px;"></ion-icon>
-          {data.followerCount}
-          {data.followerCount === 1 ? "follower" : "followers"}
+          <ion-icon name="bookmark-outline" style="font-size: 14px;"></ion-icon>
+          Saved by {data.followerCount}
+          {data.followerCount === 1 ? "person" : "people"}
         </span>
       {/if}
       {#if data.team}
@@ -661,7 +655,7 @@ import { untrack } from "svelte";
             oncomplete={removeFloatingUsername}
           />
           <p
-            style="font-size: min(var(--count-size), calc((100vw - 3rem) / {countWidthEm}))"
+            style="font-size: min(var(--count-size), calc((100vw - 3rem) / {countWidthEm(displayCount)}))"
             class="[--count-size:6rem] sm:[--count-size:8rem] leading-none font-extrabold tabular-nums transition-colors duration-300 {displayCount <
             0
               ? 'text-red-500 dark:text-red-400'

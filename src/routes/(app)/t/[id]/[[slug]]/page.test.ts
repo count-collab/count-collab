@@ -499,7 +499,7 @@ describe("Team page", () => {
     expect(confirm.hasAttribute("disabled")).toBe(false);
 
     await fireEvent.click(confirm);
-    await vi.waitFor(() => expect(goto).toHaveBeenCalledWith("/my/teams"));
+    await vi.waitFor(() => expect(goto).toHaveBeenCalledWith("/home?tab=teams"));
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/teams/team-1",
       expect.objectContaining({

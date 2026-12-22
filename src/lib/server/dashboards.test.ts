@@ -66,7 +66,6 @@ mockDeleteWhere.mockReturnValue({ returning: mockDeleteReturning });
 import {
   getOwnedDashboards,
   getSharedDashboards,
-  getUserDashboards,
   listAllDashboards,
   listPublicDashboards,
   regenerateDashboardShareToken,
@@ -173,55 +172,6 @@ describe("listAllDashboards", () => {
 
     expect(result.items).toHaveLength(0);
     expect(result.total).toBe(0);
-  });
-});
-
-describe("getUserDashboards", () => {
-  const itemsLimit = vi.fn();
-
-  function setup(rows: unknown[], total: number) {
-    mockSelect
-      .mockReturnValueOnce({ from: mockFrom })
-      .mockReturnValueOnce({ from: mockCountFrom });
-    mockFrom.mockReturnValue({ leftJoin: mockLeftJoin });
-    mockLeftJoin.mockReturnValue({ leftJoin: mockLeftJoin, where: mockWhere });
-    mockWhere.mockReturnValue({ orderBy: mockOrderBy });
-    mockOrderBy.mockReturnValue({
-      $dynamic: () =>
-        Object.assign(Promise.resolve(rows), { limit: itemsLimit }),
-    });
-    itemsLimit.mockReturnValue({ offset: mockOffset });
-    mockOffset.mockResolvedValue(rows);
-    mockCountFrom.mockReturnValue({
-      leftJoin: () => ({ leftJoin: () => ({ where: mockCountWhere }) }),
-    });
-    mockCountWhere.mockResolvedValue([{ total }]);
-  }
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  it("includes team dashboards with team info", async () => {
-    const personal = {
-      ...makeDashboard({ ownerId: "user-1" }),
-      teamName: null,
-    };
-    const teamDashboard = {
-      ...makeDashboard({ ownerId: "user-2", teamId: "team-1" }),
-      teamName: "Alpha",
-    };
-    setup([personal, teamDashboard], 2);
-
-    const result = await getUserDashboards("user-1", 12);
-
-    expect(result).toEqual({ items: [personal, teamDashboard], total: 2 });
-    expect(itemsLimit).toHaveBeenCalledWith(12);
-
-    const where = toSql(mockWhere.mock.calls[0][0]);
-    expect(where).toContain('"team_members"."user_id" is not null');
-    expect(where).toContain('"dashboard_members"."user_id" is not null');
-    expect(where).toContain('"dashboards"."team_id" is null');
   });
 });
 
@@ -424,28 +374,6 @@ describe("share token exposure", () => {
       });
 
     await getOwnedDashboards("user-1");
-
-    expectNoShareToken(mockSelect.mock.calls[0][0]);
-  });
-
-  it("getUserDashboards selects columns without shareToken", async () => {
-    const rows = Object.assign(Promise.resolve([]), {
-      limit: () => ({ offset: vi.fn().mockResolvedValue([]) }),
-    });
-    const joins = { leftJoin: () => joins, where: () => ({ orderBy: () => ({ $dynamic: () => rows }) }) };
-    mockSelect
-      .mockReturnValueOnce({ from: () => joins })
-      .mockReturnValueOnce({
-        from: () => ({
-          leftJoin: () => ({
-            leftJoin: () => ({
-              where: vi.fn().mockResolvedValue([{ total: 0 }]),
-            }),
-          }),
-        }),
-      });
-
-    await getUserDashboards("user-1");
 
     expectNoShareToken(mockSelect.mock.calls[0][0]);
   });

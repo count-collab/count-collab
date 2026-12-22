@@ -4,23 +4,20 @@
 import { browser } from "$app/environment";
   import { goto, invalidate } from "$app/navigation";
   import AddCounterOverlay from "$lib/components/AddCounterOverlay.svelte";
+  import CounterTile from "$lib/components/CounterTile.svelte";
   import DashboardSettingsOverlay from "$lib/components/DashboardSettingsOverlay.svelte";
   import LeaveModal from "$lib/components/LeaveModal.svelte";
   import MetaTags from "$lib/components/MetaTags.svelte";
   import Modal from "$lib/components/Modal.svelte";
   import ResourceHeader from "$lib/components/ResourceHeader.svelte";
-  import RollingNumber from "$lib/components/RollingNumber.svelte";
   import ShareSheet from "$lib/components/ShareSheet.svelte";
   import SharingOverlay from "$lib/components/SharingOverlay.svelte";
-  import { counterUrl } from "$lib/counter";
   import type { DashboardVisibilityMode } from "$lib/db/schema";
-  import { onCounterUpdated } from "$lib/stores/counters";
   import {
     onDashboardItemAdded,
     onDashboardItemRemoved,
     onDashboardUpdated,
   } from "$lib/stores/dashboards";
-  import { rateLimit } from "$lib/stores/ratelimit";
   import { subscribeRoom } from "$lib/stores/socket";
   import { resolveShareToken } from "$lib/utils/socket-rooms";
   import type { PageData } from "./$types";
@@ -65,10 +62,7 @@ import { browser } from "$app/environment";
     return [...byId.values()];
   });
 
-  // Optimistic counts per counter
-  let optimisticCounts = $state<Record<string, number>>({});
   let errorMessage = $state<string | null>(null);
-  let incrementingCounters = $state<Record<string, boolean>>({});
 
   // Edit overlay state
   let showEditModal = $state(false);
@@ -266,72 +260,6 @@ import { browser } from "$app/environment";
     return base;
   });
 
-  function getDisplayCount(counterId: string, serverCount: number): number {
-    return optimisticCounts[counterId] ?? serverCount;
-  }
-
-  async function handleCounterChange(
-    counterId: string,
-    currentCount: number,
-    delta: number,
-  ) {
-    if (incrementingCounters[counterId]) return;
-
-    if ($rateLimit.isLimited) {
-      errorMessage = `Please wait ${$rateLimit.retryAfterSeconds}s before updating again.`;
-      return;
-    }
-
-    incrementingCounters[counterId] = true;
-    errorMessage = null;
-    optimisticCounts[counterId] = currentCount + delta;
-
-    try {
-      const fetchOptions: RequestInit = { method: "POST" };
-      if (delta !== 1) {
-        fetchOptions.headers = { "Content-Type": "application/json" };
-        fetchOptions.body = JSON.stringify({ amount: delta });
-      }
-
-      const response = await fetch(`/api/counters/${counterId}`, fetchOptions);
-
-      if (!response.ok) {
-        const body = await response.json();
-        optimisticCounts[counterId] = currentCount;
-
-        if (response.status === 429) {
-          const retryAfter = body.retryAfterSeconds ?? 5;
-          rateLimit.setLimit(`/api/counters/${counterId}`, retryAfter);
-          errorMessage = `Please wait ${retryAfter}s before updating again.`;
-          return;
-        }
-
-        errorMessage = body.error ?? "Failed to update counter.";
-        return;
-      }
-
-      const result: {
-        count: number;
-        updatedAt: string;
-        cooldownSeconds: number;
-      } = await response.json();
-      optimisticCounts[counterId] = result.count;
-      if (result.cooldownSeconds > 0) {
-        rateLimit.setLimit(
-          `/api/counters/${counterId}`,
-          result.cooldownSeconds,
-        );
-      }
-      await invalidate(`dashboard:${data.dashboard.id}`);
-      delete optimisticCounts[counterId];
-    } catch {
-      optimisticCounts[counterId] = currentCount;
-      errorMessage = "Network error. Please try again.";
-    } finally {
-      incrementingCounters[counterId] = false;
-    }
-  }
-
   async function handleDelete() {
     if (isDeleting) return;
     isDeleting = true;
@@ -430,35 +358,6 @@ import { browser } from "$app/environment";
     }
   }
 
-  // Real-time counter updates
-  $effect(() => {
-    if (!browser) return;
-
-    // Counter updates are delivered per counter room; the server skips ones this viewer cannot see
-    const leaveRooms = data.items.flatMap(
-      (i: { counter: { id: string } | null }) =>
-        i.counter ? [subscribeRoom("counter", i.counter.id)] : [],
-    );
-
-    const unsubscribe = onCounterUpdated((payload) => {
-      const hasCounter = data.items.some(
-        (i: { counter: { id: string } | null }) =>
-          i.counter?.id === payload.counterId,
-      );
-      if (!hasCounter) return;
-      if (incrementingCounters[payload.counterId]) return;
-
-      invalidate(`dashboard:${data.dashboard.id}`).then(() => {
-        delete optimisticCounts[payload.counterId];
-      });
-    });
-
-    return () => {
-      unsubscribe();
-      for (const leave of leaveRooms) leave();
-    };
-  });
-
   // Real-time dashboard updates
   $effect(() => {
     if (!browser) return;
@@ -489,11 +388,6 @@ import { browser } from "$app/environment";
     };
   });
 
-  $effect(() => {
-    if (!$rateLimit.isLimited && errorMessage) {
-      errorMessage = null;
-    }
-  });
 </script>
 
 <MetaTags
@@ -530,10 +424,11 @@ import { browser } from "$app/environment";
               type="button"
               onclick={handleUnfollow}
               disabled={isProcessingFollow}
+              title="Remove from saved"
               class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg hover:bg-slate-50 transition inline-flex items-center gap-1.5 dark:border-slate-600 dark:hover:bg-slate-700 disabled:opacity-50"
             >
               <ion-icon name="bookmark" style="font-size: 16px;"></ion-icon>
-              Unfollow
+              Saved
             </button>
           {:else}
             <button
@@ -544,7 +439,7 @@ import { browser } from "$app/environment";
             >
               <ion-icon name="bookmark-outline" style="font-size: 16px;"
               ></ion-icon>
-              Follow
+              Save
             </button>
           {/if}
         {/if}
@@ -629,7 +524,7 @@ import { browser } from "$app/environment";
                   >
                     <ion-icon name="bookmark" style="font-size: 16px;"
                     ></ion-icon>
-                    Unfollow
+                    Remove from saved
                   </button>
                 {:else}
                   <button
@@ -643,7 +538,7 @@ import { browser } from "$app/environment";
                   >
                     <ion-icon name="bookmark-outline" style="font-size: 16px;"
                     ></ion-icon>
-                    Follow
+                    Save
                   </button>
                 {/if}
               {/if}
@@ -742,16 +637,16 @@ import { browser } from "$app/environment";
         <span
           class="text-xs px-2 py-0.5 rounded-full bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400"
         >
-          Followed
+          Saved
         </span>
       {/if}
       {#if data.followerCount > 0}
         <span
           class="text-xs text-slate-400 dark:text-slate-500 inline-flex items-center gap-1"
         >
-          <ion-icon name="people-outline" style="font-size: 14px;"></ion-icon>
-          {data.followerCount}
-          {data.followerCount === 1 ? "follower" : "followers"}
+          <ion-icon name="bookmark-outline" style="font-size: 14px;"></ion-icon>
+          Saved by {data.followerCount}
+          {data.followerCount === 1 ? "person" : "people"}
         </span>
       {/if}
       {#if data.team}
@@ -806,9 +701,6 @@ import { browser } from "$app/environment";
       }}
     >
       {#each data.items as { item, counter, canIncrement } (item.id)}
-        {@const displayCount = counter
-          ? getDisplayCount(counter.id, counter.count)
-          : 0}
         <div
           draggable={editMode ? "true" : undefined}
           role={editMode ? "button" : undefined}
@@ -868,119 +760,64 @@ import { browser } from "$app/environment";
           }}
         >
           {#if counter}
-            <div
-              class="group relative flex flex-col h-full overflow-hidden rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm p-5 shadow-sm ring-1 ring-transparent transition-all duration-200 hover:border-blue-300 dark:hover:border-blue-500 hover:shadow-lg hover:ring-blue-100 dark:hover:ring-blue-900 hover:-translate-y-0.5"
+            <CounterTile
+              {counter}
+              canCount={canIncrement}
+              source="dashboard"
+              bothDirections
+              large
+              inactive={editMode}
             >
-              <!-- Counter title -->
-              <a
-                href={counterUrl(counter.id, counter.title)}
-                draggable={editMode ? "false" : undefined}
-                class="relative font-semibold text-slate-900 dark:text-slate-100 truncate hover:text-blue-600 dark:hover:text-blue-400 transition-colors {editMode
-                  ? 'pointer-events-none'
-                  : ''}"
-                title={counter.title}
-              >
-                {counter.title}
-              </a>
-
-              <!-- Counter description -->
-              {#if counter.description}
-                <span
-                  class="relative text-sm text-slate-500 dark:text-slate-400 mt-0.5 truncate"
-                >
-                  {counter.description}
-                </span>
-              {/if}
-
-              <!-- Count display -->
-              <div class="flex items-baseline mt-3">
-                <span
-                  class="text-4xl sm:text-5xl font-extrabold tabular-nums text-blue-600 dark:text-blue-400 leading-none"
-                >
-                  <RollingNumber value={displayCount} />
-                </span>
-              </div>
-
-              <!-- Action buttons (right side, visible on hover) -->
-              {#if !editMode && canIncrement}
-                <div
-                  class="absolute right-3 top-0 bottom-0 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-all duration-150"
-                >
-                  {#if counter.counterMode === "decrement_only" || counter.counterMode === "both"}
+              {#snippet details()}
+                {#if counter.description}
+                  <p
+                    class="truncate text-sm text-slate-500 dark:text-slate-400"
+                  >
+                    {counter.description}
+                  </p>
+                {/if}
+              {/snippet}
+              {#snippet controls()}
+                {#if editMode}
+                  <div class="flex items-center gap-2 mt-auto pt-3 justify-end">
+                    <select
+                      aria-label="Size of {counter.title}"
+                      value="{item.sizeColumns}x{item.sizeRows}"
+                      onchange={(e) => {
+                        e.stopPropagation();
+                        const val = (e.currentTarget as HTMLSelectElement).value;
+                        const [cols, rows] = val.split("x").map(Number);
+                        handleResize(item.id, cols, rows);
+                      }}
+                      onclick={(e) => e.stopPropagation()}
+                      class="h-7 rounded-md border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-xs text-slate-600 dark:text-slate-300 px-1.5 focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer"
+                    >
+                      {#each sizeOptions as opt (opt.label)}
+                        <option
+                          value="{opt.cols}x{opt.rows}"
+                          selected={item.sizeColumns === opt.cols &&
+                            item.sizeRows === opt.rows}
+                        >
+                          {opt.label}
+                        </option>
+                      {/each}
+                    </select>
                     <button
                       type="button"
-                      onclick={() =>
-                        handleCounterChange(counter.id, displayCount, -1)}
-                      disabled={incrementingCounters[counter.id] ||
-                        $rateLimit.isLimited}
-                      aria-label="Decrement {counter.title}"
-                      class="w-12 h-12 flex items-center justify-center text-slate-300 hover:text-red-500 dark:text-slate-600 dark:hover:text-red-400 hover:drop-shadow-md disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                      onclick={(e) => {
+                        e.stopPropagation();
+                        handleRemoveItem(item.id);
+                      }}
+                      aria-label="Remove {counter.title} from dashboard"
+                      class="inline-flex items-center justify-center w-7 h-7 rounded-md border border-slate-200 dark:border-slate-600 transition bg-white dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-red-100 hover:text-red-600 dark:hover:bg-red-900/30 dark:hover:text-red-400"
                     >
-                      <ion-icon
-                        name="remove-circle-outline"
-                        style="font-size: 40px;"
+                      <ion-icon name="trash-outline" style="font-size: 14px;"
                       ></ion-icon>
                     </button>
-                  {/if}
-                  {#if counter.counterMode === "increment_only" || counter.counterMode === "both"}
-                    <button
-                      type="button"
-                      onclick={() =>
-                        handleCounterChange(counter.id, displayCount, 1)}
-                      disabled={incrementingCounters[counter.id] ||
-                        $rateLimit.isLimited}
-                      aria-label="Increment {counter.title}"
-                      class="w-12 h-12 flex items-center justify-center text-slate-300 hover:text-blue-500 dark:text-slate-600 dark:hover:text-blue-400 hover:drop-shadow-md disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                    >
-                      <ion-icon
-                        name="add-circle-outline"
-                        style="font-size: 40px;"
-                      ></ion-icon>
-                    </button>
-                  {/if}
-                </div>
-              {/if}
-
-              <!-- Edit mode: resize + delete controls -->
-              {#if editMode}
-                <div class="flex items-center gap-2 mt-auto pt-3 justify-end">
-                  <select
-                    aria-label="Size of {counter.title}"
-                    value="{item.sizeColumns}x{item.sizeRows}"
-                    onchange={(e) => {
-                      e.stopPropagation();
-                      const val = (e.currentTarget as HTMLSelectElement).value;
-                      const [cols, rows] = val.split("x").map(Number);
-                      handleResize(item.id, cols, rows);
-                    }}
-                    onclick={(e) => e.stopPropagation()}
-                    class="h-7 rounded-md border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-xs text-slate-600 dark:text-slate-300 px-1.5 focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer"
-                  >
-                    {#each sizeOptions as opt (opt.label)}
-                      <option
-                        value="{opt.cols}x{opt.rows}"
-                        selected={item.sizeColumns === opt.cols &&
-                          item.sizeRows === opt.rows}
-                      >
-                        {opt.label}
-                      </option>
-                    {/each}
-                  </select>
-                  <button
-                    type="button"
-                    onclick={(e) => {
-                      e.stopPropagation();
-                      handleRemoveItem(item.id);
-                    }}
-                    aria-label="Remove {counter.title} from dashboard"
-                    class="inline-flex items-center justify-center w-7 h-7 rounded-md border border-slate-200 dark:border-slate-600 transition bg-white dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-red-100 hover:text-red-600 dark:hover:bg-red-900/30 dark:hover:text-red-400"
-                  >
-                    <ion-icon name="trash-outline" style="font-size: 14px;"
-                    ></ion-icon>
-                  </button>
-                </div>
-              {/if}
-            </div>
+                  </div>
+                {/if}
+              {/snippet}
+            </CounterTile>
           {:else}
             <!-- Inaccessible counter placeholder -->
             <div

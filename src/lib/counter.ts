@@ -30,3 +30,11 @@ export function counterUrl(id: string, title: string): string {
   if (!slug) return `/c/${id}`;
   return `/c/${id}/${slug}`;
 }
+
+/** Approximate width of a rendered count in em, for sizing long numbers to fit. */
+export function countWidthEm(count: number): number {
+  const digits = String(Math.abs(count)).length;
+  const separators = Math.floor((digits - 1) / 3);
+  const digitEm = 0.68;
+  return (digits + separators / 2) * digitEm + (count < 0 ? 0.5 : 0);
+}

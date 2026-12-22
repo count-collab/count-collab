@@ -1,13 +1,13 @@
 import { redirect } from "@sveltejs/kit";
-import { listUserTeams } from "$lib/server/teams";
+import { collectionHref } from "$lib/collection";
 import type { PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = async ({ locals }) => {
+  const target = collectionHref("teams");
   const session = await locals.auth();
-
-  if (!session?.user?.id) {
-    throw redirect(303, "/login");
+  if (!session?.user) {
+    redirect(303, `/login?redirectTo=${encodeURIComponent(target)}`);
   }
 
-  return { teams: await listUserTeams(session.user.id) };
+  redirect(307, target);
 };

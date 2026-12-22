@@ -12,7 +12,7 @@ See `proposal.md` for the motivation. Home and the personal pages load owned, sh
 - Keep list items simple enough for a phone.
 
 **Non-Goals:**
-- Change how counting works. It still waits for the server and follows the existing cooldowns.
+- Change the counting rules or cooldowns, or how counting works on the counter page.
 - Add count buttons to public lists or search.
 - Change the signed-out Home or the public marketing pages.
 - Move stats and activity. My Overview keeps them until `app-navigation`.
@@ -24,7 +24,8 @@ See `proposal.md` for the motivation. Home and the personal pages load owned, sh
 - **Match the server's counting rules in the query.** Public counters can be counted by anyone. Read-only counters need ownership or the Incrementer role. Private counters need ownership, the Incrementer role, or a save without a member role. Check the global edit permission once per request. The API still makes the final decision.
 - **Keep the tab, filter and page in the URL.** Use `/home?tab=dashboards&filter=saved&page=2`. The back button, reloads and redirects then work without extra state. Unknown values fall back to the defaults, and changing the tab or filter resets the page.
 - **Make the count button a sibling of the link.** Nesting a button in a link is invalid and causes accidental navigation. Use a list item with a link area and a button of at least 44 by 44 pixels.
-- **Show one action per counter.** Counters that go both ways show +. Count-down-only counters show −. The counter page keeps both buttons.
+- **Show one action per counter on Home.** Counters that go both ways show +. Count-down-only counters show −. Counter pages and dashboards keep both buttons.
+- **Share one tile between Home and dashboards.** `CounterTile` owns counting, cooldowns, errors and live values. It shows the new value at once, as dashboards already did, and restores the old one if the server rejects it. Dashboards no longer reload completely after every count. The layout reacts to the width of the tile, because dashboard columns can be narrow on wide screens.
 - **Keep internal names for saves.** Renaming `follow` tables, routes and analytics events would add a migration and break comparisons with past data.
 
 ## Risks / Trade-offs

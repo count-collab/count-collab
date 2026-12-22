@@ -7,7 +7,7 @@
 
   let { data } = $props();
 
-  let callbackUrl = $derived(safeRedirectPath(data.redirectTo, "/my"));
+  let callbackUrl = $derived(safeRedirectPath(data.redirectTo, "/home"));
 
   const errorMessages: Record<string, string> = {
     OAuthAccountNotLinked:

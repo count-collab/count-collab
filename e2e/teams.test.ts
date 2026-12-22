@@ -387,7 +387,7 @@ test("team deletion requires the exact name and removes team counters", async ({
   ).toHaveLength(0);
 });
 
-test("UI: create a team from /my/teams and land on the team page", async ({
+test("UI: create a team from the Teams tab and land on the team page", async ({
   context,
   page,
 }) => {
@@ -400,9 +400,9 @@ test("UI: create a team from /my/teams and land on the team page", async ({
     .getByRole("navigation")
     .getByRole("link", { name: /^Teams\b/ })
     .click();
-  await expect(page).toHaveURL(/\/my\/teams$/);
+  await expect(page).toHaveURL(/\/home\?tab=teams$/);
 
-  await page.getByRole("link", { name: "Create team" }).click();
+  await page.getByRole("link", { name: "Create your first team" }).click();
   await expect(page).toHaveURL(/\/create\?type=team$/);
   await expect(
     page.getByRole("heading", { level: 1, name: "Name your team" }),

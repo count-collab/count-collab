@@ -9,6 +9,7 @@ Signed-in users have to look for their own counters in two places: below a large
 - Turn Home for signed-in users into their collection, with Counters, Dashboards and Teams tabs.
 - Let users filter by All, Owned, Shared, Saved or a team across the whole collection.
 - Add a count button to counters on Home.
+- Use the same tile with always visible count buttons on dashboards, where they only appeared on hover.
 - Show one label per item: "Owned", the team name, the owner's username, or "Saved".
 - Rename Follow to Save in the interface.
 - Show new users a create prompt and popular counters.
@@ -20,6 +21,7 @@ Signed-in users have to look for their own counters in two places: below a large
 ### New Capabilities
 - `home`: Find and use your counters, dashboards and teams, or discover public counters when signed out.
 - `saved-resources`: Save counters and dashboards you don't own to find them again.
+- `dashboard-counting`: Count directly on a dashboard with the same controls as on Home.
 
 ### Modified Capabilities
 

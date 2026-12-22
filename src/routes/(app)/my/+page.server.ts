@@ -34,10 +34,10 @@ export const load: PageServerLoad = async ({ locals }) => {
     recentActivity,
     totalActions,
   ] = await Promise.all([
-    getOwnedCounters(userId, 4),
-    getSharedCounters(userId, 4),
-    getOwnedDashboards(userId, 4),
-    getSharedDashboards(userId, 4),
+    getOwnedCounters(userId, 1),
+    getSharedCounters(userId, 1),
+    getOwnedDashboards(userId, 1),
+    getSharedDashboards(userId, 1),
     getFollowedCounters(userId),
     getFollowedDashboards(userId),
     getUserRecentActivity(userId, 8),
@@ -45,10 +45,10 @@ export const load: PageServerLoad = async ({ locals }) => {
   ]);
 
   return {
-    ownedCounters,
-    sharedCounters,
-    ownedDashboards,
-    sharedDashboards,
+    ownedCounters: { total: ownedCounters.total },
+    sharedCounters: { total: sharedCounters.total },
+    ownedDashboards: { total: ownedDashboards.total },
+    sharedDashboards: { total: sharedDashboards.total },
     followedCounters,
     followedDashboards,
     recentActivity,

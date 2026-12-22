@@ -338,8 +338,6 @@ export async function listPublicDashboards(
   };
 }
 
-export type UserDashboard = PublicDashboard & { teamName: string | null };
-
 /** Team-owned dashboards are never personally owned, even by their creator. */
 function personallyOwnedDashboard(userId: string) {
   return and(
@@ -415,47 +413,6 @@ export async function searchDashboards(
       asc(dashboardsTable.id),
     )
     .limit(SEARCH_LIMIT);
-}
-
-/**
- * Get all dashboards the user owns personally, is a direct member of, or can access through a team.
- * Personally owned dashboards come first.
- */
-export async function getUserDashboards(
-  userId: string,
-  limit?: number,
-  offset = 0,
-): Promise<{ items: UserDashboard[]; total: number }> {
-  const whereClause = or(
-    personallyOwnedDashboard(userId),
-    isNotNull(dashboardMembers.userId),
-    isNotNull(teamMembers.userId),
-  );
-
-  const itemsQuery = db
-    .select({ ...publicDashboardColumns, teamName: teams.name })
-    .from(dashboardsTable)
-    .leftJoin(dashboardMembers, directDashboardMemberJoin(userId))
-    .leftJoin(teamMembers, dashboardTeamMemberJoin(userId))
-    .leftJoin(teams, eq(teams.id, dashboardsTable.teamId))
-    .where(whereClause)
-    .orderBy(
-      sql`CASE WHEN ${dashboardsTable.ownerId} = ${userId} AND ${dashboardsTable.teamId} IS NULL THEN 0 ELSE 1 END`,
-      desc(dashboardsTable.updatedAt),
-    )
-    .$dynamic();
-
-  const [items, [{ total }]] = await Promise.all([
-    limit !== undefined ? itemsQuery.limit(limit).offset(offset) : itemsQuery,
-    db
-      .select({ total: countFn() })
-      .from(dashboardsTable)
-      .leftJoin(dashboardMembers, directDashboardMemberJoin(userId))
-      .leftJoin(teamMembers, dashboardTeamMemberJoin(userId))
-      .where(whereClause),
-  ]);
-
-  return { items, total: Number(total) };
 }
 
 export async function listAllDashboards(
@@ -540,7 +497,8 @@ export async function getOwnedDashboards(
   return { items: rows, total: Number(total) };
 }
 
-export type SharedDashboard = UserDashboard & {
+export type SharedDashboard = PublicDashboard & {
+  teamName: string | null;
   memberRole: DashboardMemberRole;
 };
 

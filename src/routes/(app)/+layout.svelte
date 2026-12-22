@@ -35,8 +35,13 @@
 
   function isCurrent(href: string) {
     const path = page.url.pathname;
-    return path === href || (href !== "/my" && path.startsWith(`${href}/`));
+    return path === href || path.startsWith(`${href}/`);
   }
+
+  const onTeamsTab = $derived(
+    page.url.pathname === "/home" &&
+      page.url.searchParams.get("tab") === "teams",
+  );
 
   function handleKeydown(event: KeyboardEvent) {
     if (event.key !== "Escape") return;
@@ -96,7 +101,7 @@
           ? "This team was deleted."
           : "You are no longer a member of this team.",
       );
-      goto("/my/teams", { invalidateAll: true });
+      goto("/home?tab=teams", { invalidateAll: true });
       return;
     }
 
@@ -226,8 +231,8 @@
       >
       {#if session?.user}
         <a
-          href="/my/teams"
-          aria-current={isCurrent("/my/teams") ? "page" : undefined}
+          href="/home?tab=teams"
+          aria-current={onTeamsTab ? "page" : undefined}
           class="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 aria-[current=page]:font-semibold aria-[current=page]:text-blue-600 dark:aria-[current=page]:text-blue-400 transition"
         >
           Teams
@@ -399,8 +404,8 @@
       </a>
       {#if session?.user}
         <a
-          href="/my/teams"
-          aria-current={isCurrent("/my/teams") ? "page" : undefined}
+          href="/home?tab=teams"
+          aria-current={onTeamsTab ? "page" : undefined}
           onclick={() => (mobileMenuOpen = false)}
           class="flex min-h-11 items-center gap-2 px-3 py-2 rounded-lg text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 aria-[current=page]:bg-blue-50 aria-[current=page]:font-semibold aria-[current=page]:text-blue-700 dark:aria-[current=page]:bg-blue-900/30 dark:aria-[current=page]:text-blue-300 transition"
         >

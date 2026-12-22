@@ -113,7 +113,7 @@ describe("TransferOwnershipSection", () => {
       expect(screen.queryByRole("button", { name: "Transfer" })).toBeNull();
       expect(
         screen.getByRole("link", { name: "Manage teams" }).getAttribute("href"),
-      ).toBe("/my/teams");
+      ).toBe("/home?tab=teams");
     });
   });
 

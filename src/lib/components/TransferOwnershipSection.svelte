@@ -152,7 +152,7 @@
     <p class="text-sm text-slate-500 dark:text-slate-400">
       You need to be an editor in a team to move this {entityLabel} there.
       <a
-        href="/my/teams"
+        href="/home?tab=teams"
         class="text-blue-600 dark:text-blue-400 hover:underline">Manage teams</a
       >
     </p>

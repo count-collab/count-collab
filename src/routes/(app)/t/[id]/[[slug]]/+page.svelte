@@ -190,7 +190,7 @@
       return;
     }
     showLeaveModal = false;
-    await goto("/my/teams");
+    await goto("/home?tab=teams");
   }
 
   // ── Members ──

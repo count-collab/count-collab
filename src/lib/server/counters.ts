@@ -495,8 +495,6 @@ export async function deleteCounter(
   return result.length > 0;
 }
 
-export type UserCounter = PublicCounter & { teamName: string | null };
-
 /** Team-owned counters are never personally owned, even by their creator. */
 function personallyOwnedCounter(userId: string) {
   return and(eq(countersTable.ownerId, userId), isNull(countersTable.teamId));
@@ -565,47 +563,6 @@ export async function searchCounters(
       asc(countersTable.id),
     )
     .limit(SEARCH_LIMIT);
-}
-
-/**
- * Get all counters the user owns personally, is a direct member of, or can access through a team.
- * Personally owned counters come first.
- */
-export async function getUserCounters(
-  userId: string,
-  limit?: number,
-  offset = 0,
-): Promise<{ items: UserCounter[]; total: number }> {
-  const whereClause = or(
-    personallyOwnedCounter(userId),
-    isNotNull(counterMembers.userId),
-    isNotNull(teamMembers.userId),
-  );
-
-  const itemsQuery = db
-    .select({ ...publicCounterColumns, teamName: teams.name })
-    .from(countersTable)
-    .leftJoin(counterMembers, directCounterMemberJoin(userId))
-    .leftJoin(teamMembers, counterTeamMemberJoin(userId))
-    .leftJoin(teams, eq(teams.id, countersTable.teamId))
-    .where(whereClause)
-    .orderBy(
-      sql`CASE WHEN ${countersTable.ownerId} = ${userId} AND ${countersTable.teamId} IS NULL THEN 0 ELSE 1 END`,
-      desc(countersTable.updatedAt),
-    )
-    .$dynamic();
-
-  const [items, [{ total }]] = await Promise.all([
-    limit !== undefined ? itemsQuery.limit(limit).offset(offset) : itemsQuery,
-    db
-      .select({ total: countFn() })
-      .from(countersTable)
-      .leftJoin(counterMembers, directCounterMemberJoin(userId))
-      .leftJoin(teamMembers, counterTeamMemberJoin(userId))
-      .where(whereClause),
-  ]);
-
-  return { items, total: Number(total) };
 }
 
 /**
@@ -904,7 +861,10 @@ export async function getOwnedCounters(
   return { items: rows, total: Number(total) };
 }
 
-export type SharedCounter = UserCounter & { memberRole: CounterMemberRole };
+export type SharedCounter = PublicCounter & {
+  teamName: string | null;
+  memberRole: CounterMemberRole;
+};
 
 /**
  * Get counters the user can access via direct membership or a team, excluding personally owned ones.
