@@ -82,7 +82,13 @@ test.describe("collection", () => {
     const rows = await db
       .insert(counters)
       .values([
-        { title: "Mine", ownerId: user.id, count: 41, ...hidden },
+        {
+          title: "Mine",
+          ownerId: user.id,
+          count: 41,
+          counterMode: "both",
+          ...hidden,
+        },
         { title: "Invited", ownerId: anna.id, ...hidden },
         { title: "Kept public", ownerId: anna.id },
         { title: "Kept private", ownerId: anna.id, ...hidden },
@@ -151,12 +157,20 @@ test.describe("collection", () => {
     await page.setViewportSize(PHONE);
     await open(page, "/home");
 
+    expect(
+      await page
+        .getByRole("navigation", { name: "Your collection" })
+        .evaluate((nav) => nav.scrollWidth - nav.clientWidth),
+    ).toBeLessThanOrEqual(0);
+
     const button = page.getByRole("button", { name: "Add one to Mine" });
     const bounds = await button.boundingBox();
     expect(bounds?.width).toBeGreaterThanOrEqual(44);
     expect(bounds?.height).toBeGreaterThanOrEqual(44);
     await button.click();
     await expect(item(page, "Mine").getByLabel("42")).toBeVisible();
+    await page.getByRole("button", { name: "Subtract one from Mine" }).click();
+    await expect(item(page, "Mine").getByLabel("41")).toBeVisible();
     await expect(page).toHaveURL(/\/home$/);
 
     await expect(

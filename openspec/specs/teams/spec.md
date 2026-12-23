@@ -70,7 +70,7 @@ The system SHALL mention teams in member management of personal resources, with 
 - **THEN** the public Teams page opens
 
 ### Requirement: Count from the team page
-The team page SHALL show the same count button as Home on every counter the user may change, considering both their team role and any direct role on the counter. Using it SHALL NOT open the counter.
+The team page SHALL show the same count buttons as Home on every counter the user may change, considering both their team role and any direct role on the counter. Using it SHALL NOT open the counter.
 
 #### Scenario: Member counts
 - **WHEN** a member with the Incrementer role or higher presses the button on a team counter

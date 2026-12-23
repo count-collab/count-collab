@@ -81,16 +81,17 @@ describe("CounterTile", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("offers both directions only where asked", async () => {
-    respond(200, { count: 4, cooldownSeconds: 0 });
-    renderItem();
-    expect(screen.getAllByRole("button")).toHaveLength(1);
-    cleanup();
-
-    renderItem({}, { bothDirections: true });
-    await fireEvent.click(button("Subtract one from Coffee"));
-    expect(await screen.findByLabelText("4")).toBeTruthy();
-    expect(button()).toBeTruthy();
+  it.each([
+    ["increment_only", ["Add one to Coffee"]],
+    ["decrement_only", ["Subtract one from Coffee"]],
+    ["both", ["Subtract one from Coffee", "Add one to Coffee"]],
+  ])("offers the directions of a %s counter", (counterMode, names) => {
+    renderItem({ counterMode });
+    expect(
+      screen
+        .getAllByRole("button")
+        .map((element) => element.getAttribute("aria-label")),
+    ).toEqual(names);
   });
 
   it("keeps the value and shows the wait when the server asks for one", async () => {

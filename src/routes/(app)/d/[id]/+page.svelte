@@ -794,7 +794,6 @@ import { browser } from "$app/environment";
               {counter}
               canCount={canIncrement}
               source="dashboard"
-              bothDirections
               large
               inactive={editMode}
             >

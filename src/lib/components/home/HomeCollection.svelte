@@ -104,6 +104,7 @@
     >
       <ion-icon
         name={tabInfo[value].icon}
+        class="max-[359px]:hidden"
         style="font-size: 16px;"
         aria-hidden="true"
       ></ion-icon>

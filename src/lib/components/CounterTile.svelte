@@ -20,8 +20,6 @@
     canCount: boolean;
     /** Where the tile is shown, for analytics only. */
     source: "home" | "dashboard" | "team";
-    /** Offer − next to + on counters that go both ways. */
-    bothDirections?: boolean;
     /** Allow a bigger number where the layout has room. */
     large?: boolean;
     /** Turns off the link and counting, e.g. while arranging a dashboard. */
@@ -34,7 +32,6 @@
     counter,
     canCount,
     source,
-    bothDirections = false,
     large = false,
     inactive = false,
     details,
@@ -52,7 +49,7 @@
   const isPrivate = $derived(counter.visibilityMode === "private");
   const directions = $derived.by(() => {
     if (counter.counterMode === "decrement_only") return [-1];
-    return counter.counterMode === "both" && bothDirections ? [-1, 1] : [1];
+    return counter.counterMode === "both" ? [-1, 1] : [1];
   });
   const route = $derived(`/api/counters/${counter.id}`);
 
@@ -183,9 +180,8 @@
             aria-label={delta > 0
               ? `Add one to ${counter.title}`
               : `Subtract one from ${counter.title}`}
-            class="inline-flex h-12 w-12 items-center justify-center rounded-full transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-50 {delta <
-              0 && directions.length > 1
-              ? 'bg-slate-100 text-slate-500 hover:bg-slate-200 dark:bg-slate-700/60 dark:text-slate-300 dark:hover:bg-slate-700'
+            class="inline-flex h-12 w-12 items-center justify-center rounded-full transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-50 {delta < 0
+              ? 'bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-900/30 dark:text-red-400 dark:hover:bg-red-900/60'
               : 'bg-blue-50 text-blue-600 hover:bg-blue-100 dark:bg-blue-900/30 dark:text-blue-400 dark:hover:bg-blue-900/60'}"
           >
             {#if waitSeconds > 0 && delta === lastDelta}

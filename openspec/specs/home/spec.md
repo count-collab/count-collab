@@ -51,7 +51,7 @@ Each counter and dashboard on signed-in Home SHALL show one label, using the fir
 - **THEN** its label is the team name
 
 ### Requirement: Count from Home
-The system SHALL show one count button on each counter on signed-in Home that the user is allowed to change. It SHALL add one, or subtract one for counters that only count down. Using it SHALL NOT open the counter.
+The system SHALL show count buttons on each counter on signed-in Home that the user is allowed to change: + for counters that count up, − for counters that count down, and both for counters that go both ways. − SHALL be red to set it apart from the blue +. Using a button SHALL NOT open the counter.
 
 #### Scenario: Count up
 - **WHEN** a user presses the button on a counter that can count up
@@ -60,6 +60,10 @@ The system SHALL show one count button on each counter on signed-in Home that th
 #### Scenario: Count-down counter
 - **WHEN** a counter only counts down
 - **THEN** its button subtracts one
+
+#### Scenario: Counter goes both ways
+- **WHEN** a counter can count up and down
+- **THEN** a red − and a blue + are shown
 
 #### Scenario: User may not count
 - **WHEN** a user can view a counter but not change it
