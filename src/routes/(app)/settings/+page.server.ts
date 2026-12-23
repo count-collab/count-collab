@@ -9,7 +9,7 @@ import type { Actions, PageServerLoad } from "./$types";
 export const load: PageServerLoad = async ({ locals }) => {
   const session = await locals.auth();
   if (!session?.user?.id) {
-    throw redirect(303, "/login");
+    throw redirect(303, "/login?redirectTo=%2Fsettings");
   }
 
   const [providers, ownedCounterCount, membershipCount, soleOwnedTeams] =

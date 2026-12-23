@@ -3,9 +3,16 @@
 	import MetaTags from "$lib/components/MetaTags.svelte";
 	import Modal from "$lib/components/Modal.svelte";
 	import SoleOwnedTeamsWarning from "$lib/components/SoleOwnedTeamsWarning.svelte";
+	import { getThemePreference, setTheme, type ThemePreference } from "$lib/stores/theme.svelte";
 	import type { ActionData, PageData } from "./$types";
 
 	const { data, form }: { data: PageData; form: ActionData } = $props();
+
+	const themes: { value: ThemePreference; label: string; icon: string }[] = [
+		{ value: "auto", label: "Automatic", icon: "desktop-outline" },
+		{ value: "light", label: "Light", icon: "sunny-outline" },
+		{ value: "dark", label: "Dark", icon: "moon-outline" },
+	];
 
 	let showDeleteModal = $state(false);
 	let confirmInput = $state("");
@@ -24,23 +31,55 @@
 	path="/settings"
 />
 
-<div class="space-y-8">
-	<h1 class="text-3xl font-bold text-slate-900 dark:text-slate-100">Settings</h1>
+<div class="mx-auto w-full max-w-3xl space-y-8">
+	<div>
+		<a
+			href="/me"
+			class="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+		>
+			<ion-icon name="arrow-back-outline" aria-hidden="true"></ion-icon>
+			Me
+		</a>
+		<h1 class="text-3xl font-bold text-slate-900 dark:text-slate-100">Settings</h1>
+	</div>
+
+	<fieldset class="bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 p-6">
+		<legend class="sr-only">Theme</legend>
+		<p class="mb-4 text-xl font-semibold text-slate-900 dark:text-slate-100" aria-hidden="true">Theme</p>
+		<div class="grid grid-cols-3 gap-2">
+			{#each themes as theme (theme.value)}
+				<label
+					class="flex min-h-11 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-slate-200 p-3 text-sm font-medium text-slate-700 transition-colors has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-blue-500 dark:border-slate-600 dark:text-slate-300 dark:has-[:checked]:border-blue-400 dark:has-[:checked]:bg-blue-900/20"
+				>
+					<input
+						type="radio"
+						name="theme"
+						value={theme.value}
+						checked={getThemePreference() === theme.value}
+						onchange={() => setTheme(theme.value)}
+						class="sr-only"
+					/>
+					<ion-icon name={theme.icon} style="font-size: 20px;" aria-hidden="true"></ion-icon>
+					{theme.label}
+				</label>
+			{/each}
+		</div>
+	</fieldset>
 
 	<section class="bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 p-6 space-y-4">
 		<h2 class="text-xl font-semibold text-slate-900 dark:text-slate-100">Account Info</h2>
 		<div class="space-y-3 text-sm">
 			<div class="flex items-center gap-2">
-				<span class="font-medium text-slate-500 dark:text-slate-400 w-32">Username</span>
-				<span class="text-slate-900 dark:text-slate-100">@{user?.username}</span>
+				<span class="font-medium text-slate-500 dark:text-slate-400 w-24 sm:w-32 shrink-0">Username</span>
+				<span class="min-w-0 break-words text-slate-900 dark:text-slate-100">@{user?.username}</span>
 			</div>
 			<div class="flex items-center gap-2">
-				<span class="font-medium text-slate-500 dark:text-slate-400 w-32">Email</span>
-				<span class="text-slate-900 dark:text-slate-100">{user?.email}</span>
+				<span class="font-medium text-slate-500 dark:text-slate-400 w-24 sm:w-32 shrink-0">Email</span>
+				<span class="min-w-0 break-words text-slate-900 dark:text-slate-100">{user?.email}</span>
 			</div>
 			<div class="flex items-center gap-2">
-				<span class="font-medium text-slate-500 dark:text-slate-400 w-32">Providers</span>
-				<span class="text-slate-900 dark:text-slate-100">
+				<span class="font-medium text-slate-500 dark:text-slate-400 w-24 sm:w-32 shrink-0">Providers</span>
+				<span class="min-w-0 break-words text-slate-900 dark:text-slate-100">
 					{data.providers.map(capitalize).join(", ")}
 				</span>
 			</div>

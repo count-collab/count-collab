@@ -60,14 +60,14 @@
         <ul class="space-y-2">
           <li>
             <a
-              href="/counters"
+              href="/browse?type=counters"
               class="text-sm text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 transition"
               >Browse Counters</a
             >
           </li>
           <li>
             <a
-              href="/dashboards"
+              href="/browse?type=dashboards"
               class="text-sm text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 transition"
               >Browse Dashboards</a
             >

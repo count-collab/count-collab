@@ -1,70 +1,131 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { eq } from "drizzle-orm";
 import { db } from "../src/lib/db";
 import {
+  counters,
   permissions,
   rolePermissions,
   roles,
   teamInvitations,
+  teamMembers,
   teams,
   users,
 } from "../src/lib/db/schema";
 import {
   authenticate,
   createTestUser,
+  deleteCounters,
   deleteTeams,
   deleteUsers,
   type TestUser,
 } from "./auth-helpers";
 
-test("mobile navigation keeps primary actions visible and supports keyboard dismissal", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 320, height: 640 });
-  await page.goto("/counters");
+const PHONE = { width: 320, height: 640 };
+const DESKTOP = { width: 1200, height: 800 };
+
+async function open(page: Page, path: string) {
+  await page.goto(path);
   await page.locator("#svelte-announcer").waitFor({ state: "attached" });
+}
 
-  const nav = page.getByRole("navigation", { name: "Main navigation" });
-  const menu = nav.getByRole("button", { name: "Toggle menu" });
-  await expect(nav.getByRole("link", { name: "Create counter" })).toBeVisible();
-  const menuBounds = await menu.boundingBox();
-  expect(menuBounds?.width).toBeGreaterThanOrEqual(44);
-  expect(menuBounds?.height).toBeGreaterThanOrEqual(44);
-  expect(
-    await nav.evaluate((element) => element.scrollWidth),
-  ).toBeLessThanOrEqual(320);
-  await expect(nav.getByRole("button", { name: /Theme:/ })).toHaveCount(0);
+const mainNav = (page: Page) =>
+  page.getByRole("navigation", { name: "Main navigation" });
 
-  await menu.click();
-  await expect(menu).toHaveAttribute("aria-expanded", "true");
-  await expect(
-    nav.getByRole("link", { name: "Counters", exact: true }),
-  ).toHaveAttribute("aria-current", "page");
-  await expect(nav.locator('a[href="/create"]:visible')).toHaveCount(1);
-  const theme = nav.getByRole("button", { name: /Theme:/ });
-  await expect(theme).toBeVisible();
-  const previousTheme = await theme.getAttribute("aria-label");
-  await theme.click();
-  await expect(theme).not.toHaveAttribute("aria-label", previousTheme ?? "");
+test("signed-out visitors get a bottom bar on phones", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await open(page, "/browse");
+  const nav = mainNav(page);
 
-  await page.keyboard.press("Escape");
-  await expect(menu).toHaveAttribute("aria-expanded", "false");
-  await expect(menu).toBeFocused();
-  await menu.click();
-  await page.mouse.click(10, 620);
-  await expect(menu).toHaveAttribute("aria-expanded", "false");
+  await expect(nav.getByRole("link")).toHaveText([
+    "Home",
+    "Browse",
+    "",
+    "Sign in",
+  ]);
+  await expect(nav.getByRole("link", { name: "Browse" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  for (const link of await nav.getByRole("link").all()) {
+    const bounds = await link.boundingBox();
+    expect(bounds?.width).toBeGreaterThanOrEqual(44);
+    expect(bounds?.height).toBeGreaterThanOrEqual(44);
+  }
+  await expect(page.getByRole("button", { name: "Toggle menu" })).toHaveCount(
+    0,
+  );
+  await expect(page.getByRole("button", { name: /Theme:/ })).toBeVisible();
+
+  // The end of the page is not covered by the bar
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  const footerEnd = await page
+    .getByRole("contentinfo")
+    .evaluate((footer) => footer.getBoundingClientRect().bottom);
+  const bar = await nav.boundingBox();
+  expect(footerEnd).toBeLessThanOrEqual((bar?.y ?? 0) + 1);
 });
 
-test("keeps the desktop theme switch visible to signed-out visitors", async ({
+test("the create sheet leads signed-out visitors through sign-in", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1200, height: 800 });
-  await page.goto("/counters");
-  await page.locator("#svelte-announcer").waitFor({ state: "attached" });
+  await page.setViewportSize(PHONE);
+  await open(page, "/browse");
+  await mainNav(page).getByRole("link", { name: "Create" }).click();
 
-  const nav = page.getByRole("navigation", { name: "Main navigation" });
+  const sheet = page.getByRole("dialog", { name: "Create" });
+  await expect(sheet.getByRole("link", { name: /^Team/ })).toHaveAttribute(
+    "href",
+    "/login?redirectTo=%2Fcreate%3Ftype%3Dteam",
+  );
+  await sheet.getByRole("link", { name: /^Counter/ }).click();
+  await expect(page).toHaveURL(/\/create\?type=counter$/);
+  await expect(sheet).toBeHidden();
+  await expect(
+    page.getByRole("heading", { name: /How should your counter be/ }),
+  ).toBeVisible();
+});
+
+test("the bar stays clear of the count button", async ({ page }) => {
+  const [counter] = await db
+    .insert(counters)
+    .values({
+      title: "A long counter title that needs several lines on a phone",
+      description: "Count every meeting once. ".repeat(12),
+    })
+    .returning({ id: counters.id });
+  try {
+    await page.setViewportSize(PHONE);
+    await open(page, `/c/${counter.id}`);
+    const button = await page
+      .getByRole("button", { name: "Increment counter" })
+      .boundingBox();
+    const bar = await mainNav(page).boundingBox();
+    if (!button || !bar) throw new Error("Button or bar is not visible");
+    expect(bar.y - (button.y + button.height)).toBeGreaterThanOrEqual(24);
+  } finally {
+    await deleteCounters([counter.id]);
+  }
+});
+
+test("signed-out visitors get the same areas on desktop", async ({ page }) => {
+  await page.setViewportSize(DESKTOP);
+  await open(page, "/browse");
+  const nav = mainNav(page);
+  for (const name of ["Home", "Browse", "Create", "Sign in"]) {
+    await expect(nav.getByRole("link", { name, exact: true })).toBeVisible();
+  }
   await expect(nav.getByRole("button", { name: /Theme:/ })).toBeVisible();
-  await expect(nav.getByRole("link", { name: "Sign in" })).toBeVisible();
+});
+
+test("old addresses lead to the new pages", async ({ page }) => {
+  await page.goto("/counters?q=coffee&sort=newest");
+  await expect(page).toHaveURL("/browse?type=counters&q=coffee&sort=newest");
+  await page.goto("/dashboards");
+  await expect(page).toHaveURL("/browse?type=dashboards");
+  await page.goto("/my");
+  await expect(page).toHaveURL("/home");
+  await page.goto("/invitations");
+  await expect(page).toHaveURL("/login?redirectTo=%2Factivity");
 });
 
 test.describe("signed-in navigation", () => {
@@ -94,40 +155,84 @@ test.describe("signed-in navigation", () => {
     }
   });
 
-  test("keeps invitation notifications and account links in the mobile menu", async ({
+  test("shows invitations in the bar and lets users accept them", async ({
     page,
   }) => {
-    const [team] = await db
+    const inviter = await createTestUser("nav-inviter");
+    const [valid, outdated] = await db
       .insert(teams)
-      .values({ name: "Navigation test team", createdBy: user.id })
+      .values([
+        { name: "Navigation test team", createdBy: inviter.id },
+        { name: "Outdated test team", createdBy: inviter.id },
+      ])
       .returning({ id: teams.id });
-    teamIds.push(team.id);
+    teamIds.push(valid.id, outdated.id);
+    // The inviter is no longer a member of the second team
     await db
-      .insert(teamInvitations)
-      .values({ teamId: team.id, userId: user.id });
+      .insert(teamMembers)
+      .values({ teamId: valid.id, userId: inviter.id, role: "owner" });
+    await db.insert(teamInvitations).values(
+      [valid, outdated].map((team) => ({
+        teamId: team.id,
+        userId: user.id,
+        invitedBy: inviter.id,
+      })),
+    );
 
-    await page.setViewportSize({ width: 320, height: 640 });
-    await page.goto("/counters");
-    await page.locator("#svelte-announcer").waitFor({ state: "attached" });
-    const nav = page.getByRole("navigation", { name: "Main navigation" });
-    const menu = nav.getByRole("button", { name: "Toggle menu" });
-    await expect(menu).toHaveAccessibleDescription("1 pending invitation");
-    await expect(nav.getByRole("link", { name: /Invitations/ })).toHaveCount(0);
-    await menu.click();
-    await expect(nav.getByText("Account", { exact: true })).toBeVisible();
-    await expect(nav.getByRole("link", { name: /Invitations/ })).toContainText(
-      "1 pending",
-    );
-    await expect(nav.locator('#mobile-navigation a[href="/my"]')).toHaveCount(
-      1,
-    );
-    await expect(nav.getByRole("link", { name: "Teams" })).toBeVisible();
-    await expect(nav.getByRole("link", { name: "Admin" })).toHaveCount(0);
+    await page.setViewportSize(PHONE);
+    await open(page, "/home");
+    const nav = mainNav(page);
+    await expect(nav.getByRole("link")).toHaveCount(5);
+    await nav
+      .getByRole("link", { name: "Activity, 2 pending invitations" })
+      .click();
+
+    await expect(page).toHaveURL("/activity");
+    const invitation = (name: string) =>
+      page.getByRole("main").getByRole("listitem").filter({ hasText: name });
+    await invitation("Outdated test team")
+      .getByRole("button", { name: "Accept" })
+      .click();
+    await expect(
+      page.getByText("This invitation is no longer valid."),
+    ).toBeVisible();
+    await expect(invitation("Outdated test team")).toHaveCount(0);
+    await invitation("Navigation test team")
+      .getByRole("button", { name: "Accept" })
+      .click();
+    await expect(page.getByText("Nothing new yet")).toBeVisible();
+    await expect(
+      nav.getByRole("link", { name: "Activity", exact: true }),
+    ).toBeVisible();
+
+    await open(page, "/home?tab=teams");
+    await expect(
+      page.getByRole("link", { name: /Navigation test team/ }),
+    ).toBeVisible();
+    await deleteUsers([inviter]);
   });
 
-  test("shows admin navigation and opens the desktop account menu by keyboard", async ({
-    page,
-  }) => {
+  test("keeps the theme chosen in Settings", async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await open(page, "/me");
+    await expect(
+      page.getByRole("heading", { name: `@${user.username}` }),
+    ).toBeVisible();
+    await expect(page.getByRole("link", { name: "Admin" })).toHaveCount(0);
+
+    await page.getByRole("link", { name: "Settings" }).click();
+    await page.getByText("Dark", { exact: true }).click();
+    await expect(page.locator("html")).toHaveClass(/dark/);
+    await page.reload();
+    await expect(page.locator("html")).toHaveClass(/dark/);
+    await expect(page.getByRole("radio", { name: "Dark" })).toBeChecked();
+    await expect(mainNav(page).getByRole("link", { name: "Me", exact: true })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  });
+
+  test("shows the admin link on Me to admins", async ({ page }) => {
     const [newPermission] = await db
       .insert(permissions)
       .values({ name: "user:manage" })
@@ -153,40 +258,10 @@ test.describe("signed-in navigation", () => {
       .set({ roleId: adminRole.id })
       .where(eq(users.id, user.id));
 
-    await page.setViewportSize({ width: 320, height: 640 });
-    await page.goto("/counters");
-    await page.locator("#svelte-announcer").waitFor({ state: "attached" });
-    const nav = page.getByRole("navigation", { name: "Main navigation" });
-    await nav.getByRole("button", { name: "Toggle menu" }).click();
-    await expect(nav.getByRole("link", { name: "Admin" })).toBeVisible();
-    const theme = nav.getByRole("button", { name: /Theme:/ });
-    await theme.scrollIntoViewIfNeeded();
-    await expect(theme).toBeInViewport();
-
-    await page.setViewportSize({ width: 1200, height: 800 });
-    const account = nav.getByRole("button", { name: user.username });
-    await expect(nav.getByRole("button", { name: /Theme:/ })).toHaveCount(0);
-    await account.focus();
-    await page.keyboard.press("Enter");
-    await expect(account).toHaveAttribute("aria-expanded", "true");
-    await expect(nav.getByRole("link", { name: "Admin" })).toBeVisible();
-    const desktopTheme = nav.getByRole("button", { name: /Theme:/ });
-    await expect(desktopTheme).toBeVisible();
-    const typography = (element: Element) => {
-      const style = getComputedStyle(element);
-      return [style.fontFamily, style.fontSize, style.fontWeight, style.lineHeight];
-    };
-    expect(await desktopTheme.evaluate(typography)).toEqual(
-      await nav.getByRole("link", { name: "Settings" }).evaluate(typography),
-    );
-    const previousTheme = await desktopTheme.getAttribute("aria-label");
-    await desktopTheme.click();
-    await expect(desktopTheme).not.toHaveAttribute(
-      "aria-label",
-      previousTheme ?? "",
-    );
-    await page.keyboard.press("Escape");
-    await expect(account).toHaveAttribute("aria-expanded", "false");
-    await expect(account).toBeFocused();
+    await page.setViewportSize(DESKTOP);
+    await open(page, "/home");
+    await mainNav(page).getByRole("link", { name: "Me", exact: true }).click();
+    await page.getByRole("link", { name: "Admin" }).click();
+    await expect(page).toHaveURL("/admin");
   });
 });

@@ -77,7 +77,7 @@
 
     <div class="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
       <a
-        href="/counters"
+        href="/browse"
         class="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 hover:bg-blue-700 hover:shadow-md transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
       >
         Browse counters

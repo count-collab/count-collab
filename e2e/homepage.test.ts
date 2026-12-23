@@ -40,7 +40,7 @@ test.describe("Homepage", () => {
       .getByRole("link", { name: "Browse Counters" })
       .first();
     await expect(browseLink).toBeVisible();
-    await expect(browseLink).toHaveAttribute("href", "/counters");
+    await expect(browseLink).toHaveAttribute("href", "/browse?type=counters");
   });
 
   test("places use cases before features and teams", async ({

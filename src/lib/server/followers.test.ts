@@ -52,8 +52,6 @@ import {
   followDashboard,
   getCounterFollowerCount,
   getDashboardFollowerCount,
-  getFollowedCounters,
-  getFollowedDashboards,
   isFollowingCounter,
   isFollowingDashboard,
   removeCounterFollowers,
@@ -166,47 +164,6 @@ describe("counter followers", () => {
     });
   });
 
-  describe("getFollowedCounters", () => {
-    it("returns followed counter objects", async () => {
-      const counters = [
-        {
-          id: "counter-1",
-          title: "My Counter",
-          description: null,
-          count: 10,
-          isPublic: true,
-          visibilityMode: "public",
-          shareToken: "abc",
-          ownerId: "owner-1",
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        },
-      ];
-      mockOrderBy.mockResolvedValueOnce(counters);
-
-      const result = await getFollowedCounters("user-1");
-
-      expect(result).toEqual(counters);
-      expect(mockSelect).toHaveBeenCalledOnce();
-      expect(mockInnerJoin).toHaveBeenCalledOnce();
-    });
-
-    it("does not select the share token column", async () => {
-      mockOrderBy.mockResolvedValueOnce([]);
-
-      await getFollowedCounters("user-1");
-
-      expect(mockSelect.mock.calls[0][0]).not.toHaveProperty("shareToken");
-    });
-
-    it("returns empty array when not following any counters", async () => {
-      mockOrderBy.mockResolvedValueOnce([]);
-
-      const result = await getFollowedCounters("user-1");
-
-      expect(result).toEqual([]);
-    });
-  });
 });
 
 describe("dashboard followers", () => {
@@ -313,45 +270,6 @@ describe("dashboard followers", () => {
     });
   });
 
-  describe("getFollowedDashboards", () => {
-    it("returns followed dashboard objects", async () => {
-      const dashboards = [
-        {
-          id: "dashboard-1",
-          title: "My Dashboard",
-          description: null,
-          visibilityMode: "public",
-          shareToken: "xyz",
-          ownerId: "owner-1",
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        },
-      ];
-      mockOrderBy.mockResolvedValueOnce(dashboards);
-
-      const result = await getFollowedDashboards("user-1");
-
-      expect(result).toEqual(dashboards);
-      expect(mockSelect).toHaveBeenCalledOnce();
-      expect(mockInnerJoin).toHaveBeenCalledOnce();
-    });
-
-    it("does not select the share token column", async () => {
-      mockOrderBy.mockResolvedValueOnce([]);
-
-      await getFollowedDashboards("user-1");
-
-      expect(mockSelect.mock.calls[0][0]).not.toHaveProperty("shareToken");
-    });
-
-    it("returns empty array when not following any dashboards", async () => {
-      mockOrderBy.mockResolvedValueOnce([]);
-
-      const result = await getFollowedDashboards("user-1");
-
-      expect(result).toEqual([]);
-    });
-  });
 });
 
 describe("removing all followers", () => {

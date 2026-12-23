@@ -1,6 +1,7 @@
 <script lang="ts">
   import { browser } from "$app/environment";
   import { invalidate } from "$app/navigation";
+  import { browseHref } from "$lib/browse";
   import {
     COLLECTION_TABS,
     type CollectionCounter,
@@ -174,7 +175,7 @@
       {#if filter === "saved"}
         <p>Save a {singular} to find it here again.</p>
         <a
-          href="/{tab}"
+          href={browseHref({ type: tab })}
           class="mt-2 inline-block font-medium text-blue-600 hover:underline dark:text-blue-400"
           >Browse public {tab}</a
         >

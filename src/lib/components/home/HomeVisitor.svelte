@@ -84,7 +84,7 @@
 
   <section
     bind:this={heroEl}
-    class="full-bleed text-center flex flex-col items-center justify-center px-4 -mt-8 pt-20 pb-12 lg:pt-22 lg:pb-14"
+    class="full-bleed text-center flex flex-col items-center justify-center px-4 -mt-5 pt-14 md:-mt-8 md:pt-20 pb-12 lg:pt-22 lg:pb-14"
   >
     <div
       class="flex flex-col items-center"
@@ -135,7 +135,7 @@
           >
         </a>
         <a
-          href="/counters"
+          href="/browse?type=counters"
           class="inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-7 py-3.5 font-semibold text-slate-700 dark:text-slate-300 shadow-sm transition-all hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2"
         >
           Browse Counters
@@ -157,7 +157,7 @@
           Popular Counters
         </h2>
         <a
-          href="/counters"
+          href="/browse?type=counters"
           class="group flex items-center gap-1 text-sm text-slate-400 dark:text-slate-500 hover:text-blue-600 dark:hover:text-blue-400 transition"
         >
           Explore popular
@@ -216,7 +216,7 @@
           Recently Created
         </h2>
         <a
-          href="/counters?sort=newest"
+          href="/browse?type=counters&sort=newest"
           class="group flex items-center gap-1 text-sm text-slate-400 dark:text-slate-500 hover:text-blue-600 dark:hover:text-blue-400 transition"
         >
           See newest
@@ -249,7 +249,7 @@
           Recently Updated
         </h2>
         <a
-          href="/counters?sort=updated"
+          href="/browse?type=counters&sort=updated"
           class="group flex items-center gap-1 text-sm text-slate-400 dark:text-slate-500 hover:text-blue-600 dark:hover:text-blue-400 transition"
         >
           See latest activity

@@ -2,7 +2,9 @@
   import { onMount } from "svelte";
   import SpotlightSearch from "$lib/components/SpotlightSearch.svelte";
 
-  let open = $state(false);
+  /** Also opened from the top bar, where small screens have their button. */
+  let { open = $bindable(false) }: { open?: boolean } = $props();
+
   let isMac = $state(false);
 
   onMount(() => {
@@ -50,7 +52,7 @@
   aria-hidden={open ? "true" : undefined}
   tabindex={open ? -1 : undefined}
   style="bottom: max(1rem, env(safe-area-inset-bottom)); right: max(1rem, env(safe-area-inset-right));"
-  class="group fixed z-40 inline-flex h-12 w-12 items-center overflow-hidden rounded-full border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 shadow-lg shadow-slate-900/15 transition-[width,color,border-color,opacity] duration-200 hover:w-40 hover:border-blue-300 hover:text-blue-600 focus-visible:w-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 motion-reduce:transition-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:shadow-black/30 dark:hover:border-blue-500 dark:hover:text-blue-400 {open
+  class="group fixed z-40 hidden md:inline-flex h-12 w-12 items-center overflow-hidden rounded-full border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 shadow-lg shadow-slate-900/15 transition-[width,color,border-color,opacity] duration-200 hover:w-40 hover:border-blue-300 hover:text-blue-600 focus-visible:w-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 motion-reduce:transition-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:shadow-black/30 dark:hover:border-blue-500 dark:hover:text-blue-400 {open
     ? 'pointer-events-none opacity-0'
     : ''}"
 >

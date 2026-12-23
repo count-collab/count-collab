@@ -13,6 +13,10 @@ Activity SHALL show pending invitations above other activity and let users accep
 - **WHEN** a user accepts an invitation
 - **THEN** it leaves the list, the badge updates and the resource or team is available on Home
 
+#### Scenario: Invitation is no longer valid
+- **WHEN** a user accepts an invitation whose sender may no longer invite people
+- **THEN** it leaves the list and a message says that it is no longer valid
+
 #### Scenario: Signed-out visitor
 - **WHEN** a signed-out visitor opens Activity
 - **THEN** sign-in opens and leads back to Activity

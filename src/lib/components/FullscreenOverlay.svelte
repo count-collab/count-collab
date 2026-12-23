@@ -71,7 +71,7 @@
 {#if open}
   <div
     bind:this={dialogEl}
-    class="fixed inset-0 z-50 flex flex-col bg-white focus:outline-none dark:bg-slate-900"
+    class="fixed inset-0 z-50 flex flex-col pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] bg-white focus:outline-none dark:bg-slate-900"
     role="dialog"
     aria-modal="true"
     aria-labelledby={titleId}

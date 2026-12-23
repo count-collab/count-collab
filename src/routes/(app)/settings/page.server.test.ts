@@ -50,7 +50,7 @@ describe("settings load", () => {
   it("redirects anonymous users to /login", async () => {
     await expect(load(makeEvent(null))).rejects.toMatchObject({
       status: 303,
-      location: "/login",
+      location: "/login?redirectTo=%2Fsettings",
     });
   });
 

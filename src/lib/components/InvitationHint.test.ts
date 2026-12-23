@@ -76,7 +76,7 @@ describe("InvitationHint", () => {
   it("hides when the user navigates away", async () => {
     render(InvitationHint, { props: { count: 2 } });
     await navigate("enter");
-    await navigate("link", "/counters");
+    await navigate("link", "/browse");
     await vi.advanceTimersByTimeAsync(300);
 
     expect(screen.queryByRole("status")).toBeNull();
@@ -89,9 +89,9 @@ describe("InvitationHint", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 
-  it("does not show when already on the invitations page", async () => {
+  it("does not show when already on the activity page", async () => {
     render(InvitationHint, { props: { count: 3 } });
-    await navigate("enter", "/invitations");
+    await navigate("enter", "/activity");
 
     expect(screen.queryByRole("status")).toBeNull();
   });

@@ -51,7 +51,7 @@ describe("GET /sitemap.xml", () => {
 
     expect(body).toContain("<loc>https://example.com/</loc>");
     expect(body).toContain("<lastmod>2025-01-01T00:00:00Z</lastmod>");
-    expect(body).toContain("<loc>https://example.com/counters</loc>");
+    expect(body).toContain("<loc>https://example.com/browse</loc>");
     expect(body).toContain(
       "<url><loc>https://example.com/teams</loc><lastmod>2025-01-01T00:00:00Z</lastmod></url>",
     );
@@ -125,7 +125,7 @@ describe("GET /sitemap.xml", () => {
     const body = await response.text();
 
     expect(body).toContain("<loc>https://myapp.io/</loc>");
-    expect(body).toContain("<loc>https://myapp.io/counters</loc>");
+    expect(body).toContain("<loc>https://myapp.io/browse</loc>");
     expect(body).toContain("<loc>https://myapp.io/teams</loc>");
     expect(body).toContain(
       "<loc>https://myapp.io/use-cases/community-goals</loc>",

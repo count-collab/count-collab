@@ -395,11 +395,11 @@ test("UI: create a team from the Teams tab and land on the team page", async ({
   await authenticate(context, owner);
   const teamName = `E2E UI Team ${Math.random().toString(16).slice(2, 8)}`;
 
-  await page.goto("/counters");
+  await page.goto("/home");
   await waitForHydration(page);
   await page
-    .getByRole("navigation")
-    .getByRole("link", { name: /^Teams\b/ })
+    .getByRole("navigation", { name: "Your collection" })
+    .getByRole("link", { name: "Teams" })
     .click();
   await expect(page).toHaveURL(/\/home\?tab=teams$/);
 
