@@ -1,10 +1,10 @@
-# Spec Delta
+# teams Specification
 
 ## Purpose
 
 Let people bring counters and dashboards into a team with a clear understanding of what changes.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Move existing resources from the team page
 The team page SHALL let members with the Editor role or higher create a new counter or dashboard, or move existing ones they personally own into the team. They SHALL be able to search and select up to 100 items at once.
@@ -68,3 +68,21 @@ The system SHALL mention teams in member management of personal resources, with 
 #### Scenario: Visitor looks for teams
 - **WHEN** a visitor opens the footer's Teams link
 - **THEN** the public Teams page opens
+
+### Requirement: Count from the team page
+The team page SHALL show the same count button as Home on every counter the user may change, considering both their team role and any direct role on the counter. Using it SHALL NOT open the counter.
+
+#### Scenario: Member counts
+- **WHEN** a member with the Incrementer role or higher presses the button on a team counter
+- **THEN** its value changes and they stay on the team page
+
+#### Scenario: Viewer
+- **WHEN** a Viewer without a direct role opens the team page
+- **THEN** private and read-only counters have no count button, and their values update live
+
+### Requirement: Compact team header on small screens
+On screens narrower than 640 pixels, the team page SHALL show its name next to an actions menu with Settings and Leave team, and SHALL handle long descriptions and details like counter and dashboard pages.
+
+#### Scenario: Long description
+- **WHEN** a team with a long description opens on a phone
+- **THEN** the description fades out beneath "Show more", and the actions are in the menu

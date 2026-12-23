@@ -1,6 +1,5 @@
 <script lang="ts">
   import FullscreenOverlay from "$lib/components/FullscreenOverlay.svelte";
-  import TransferOwnershipSection from "$lib/components/TransferOwnershipSection.svelte";
   import {
     DASHBOARD_MAX_GRID_COLUMNS,
     DASHBOARD_MIN_GRID_COLUMNS,
@@ -10,10 +9,6 @@
   let {
     open = $bindable(),
     dashboard,
-    canTransfer = false,
-    team = null,
-    transferTargets = [],
-    dashboardCounters = [],
     onsave,
   }: {
     open: boolean;
@@ -24,15 +19,6 @@
       visibilityMode: DashboardVisibilityMode;
       gridColumns: number;
     };
-    canTransfer?: boolean;
-    team?: { id: string; name: string } | null;
-    transferTargets?: { id: string; name: string }[];
-    dashboardCounters?: {
-      id: string;
-      title: string | null;
-      teamId: string | null;
-      owned: boolean;
-    }[];
     onsave?: () => void;
   } = $props();
 
@@ -212,16 +198,6 @@
           </div>
         </section>
 
-        {#if canTransfer}
-          <TransferOwnershipSection
-            type="dashboard"
-            entityId={dashboard.id}
-            {team}
-            {transferTargets}
-            {dashboardCounters}
-            ontransferred={close}
-          />
-        {/if}
 
   {#snippet footer()}
     <div class="space-y-2">

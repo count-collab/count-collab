@@ -6,10 +6,13 @@ import {
   type Page,
   test,
 } from "@playwright/test";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { db } from "../src/lib/db";
 import {
+  counterMembers,
   counters,
+  dashboardItems,
+  dashboards,
   type TeamMemberRole,
   teamMembers,
   teams,
@@ -435,4 +438,263 @@ test("UI: create a team from the Teams tab and land on the team page", async ({
   ).toBeVisible();
   await expect(page.getByRole("tab", { name: /Counters/ })).toBeVisible();
   expect(await getRole(teamId, owner.id)).toBe("owner");
+});
+
+test("move: an editor brings several counters into a team, all or none", async ({
+  browser,
+}) => {
+  const team = await seedTeam([[member, "editor"]]);
+  const mine = await Promise.all(
+    [1, 2, 3].map(() => seedPrivateCounter({ ownerId: member.id })),
+  );
+  const foreign = await seedPrivateCounter({ ownerId: owner.id });
+  const context = await newAuthedContext(browser, member);
+  contexts.push(context);
+  const teamOf = async (ids: string[]) =>
+    (
+      await db
+        .select({ teamId: counters.teamId })
+        .from(counters)
+        .where(inArray(counters.id, ids))
+    ).map((row) => row.teamId);
+
+  // One item the actor doesn't own keeps everything in place
+  const rejected = await context.request.post(
+    `/api/teams/${team.id}/resources`,
+    { data: { counterIds: [mine[0].id, foreign.id] } },
+  );
+  expect(rejected.status()).toBe(403);
+  expect(await rejected.text()).not.toContain(foreign.title);
+  expect(await teamOf([mine[0].id, foreign.id])).toEqual([null, null]);
+
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto(`/t/${team.id}`);
+  await waitForHydration(page);
+  const tabs = page.getByRole("tablist", { name: "Team sections" });
+  expect(
+    await tabs.evaluate((el) => el.scrollWidth - el.clientWidth),
+  ).toBeLessThanOrEqual(0);
+  await expect(tabs.getByRole("tab", { name: /Members/ })).toBeInViewport({
+    ratio: 1,
+  });
+  await page.getByRole("button", { name: "Move existing" }).click();
+  const overlay = page.getByRole("dialog", { name: /^Move counters to/ });
+  await expect(overlay.getByText(foreign.title)).toHaveCount(0);
+  // The whole card is the touch target
+  await overlay.getByText(mine[0].title).click();
+  await expect(
+    overlay.getByRole("checkbox", { name: mine[0].title }),
+  ).toBeChecked();
+  // The selection survives a search
+  await overlay.getByRole("searchbox").fill(mine[1].title);
+  await expect(
+    overlay.getByRole("checkbox", { name: mine[0].title }),
+  ).toHaveCount(0);
+  await overlay.getByText(mine[1].title).click();
+  await expect(overlay.getByText("2 selected")).toBeVisible();
+  await overlay.getByRole("button", { name: "Continue" }).click();
+
+  const confirm = page.getByRole("dialog", { name: "Move 2 counters?" });
+  await expect(confirm).toContainText("You won't be able to move them back");
+  await confirm.getByRole("button", { name: "Move", exact: true }).click();
+
+  await expect(page.getByText(/^Moved 2 counters to/)).toBeVisible();
+  await expect(
+    page.getByRole("main").getByRole("link", { name: mine[1].title }),
+  ).toBeVisible();
+  expect(await teamOf([mine[0].id, mine[1].id])).toEqual([team.id, team.id]);
+  expect(await teamOf([mine[2].id])).toEqual([null]);
+});
+
+test("move: dashboards bring the selected counters along", async ({
+  browser,
+}) => {
+  const team = await seedTeam();
+  const [along, staying] = await Promise.all([
+    seedPrivateCounter({ ownerId: owner.id }),
+    seedPrivateCounter({ ownerId: owner.id }),
+  ]);
+  await db
+    .update(counters)
+    .set({ title: `${along.title} ${"with a long name ".repeat(6)}` })
+    .where(eq(counters.id, along.id));
+  const [dashboard] = await db
+    .insert(dashboards)
+    .values({ title: "E2E move board", ownerId: owner.id })
+    .returning({ id: dashboards.id });
+  await db.insert(dashboardItems).values(
+    [along, staying].map((counter, positionX) => ({
+      dashboardId: dashboard.id,
+      counterId: counter.id,
+      positionX,
+    })),
+  );
+  const context = await newAuthedContext(browser, owner);
+  contexts.push(context);
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto(`/t/${team.id}?tab=dashboards`);
+  await waitForHydration(page);
+
+  await page.getByRole("button", { name: "Move existing" }).click();
+  await page.getByText("E2E move board").click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  const confirm = page.getByRole("dialog", { name: "Move 1 dashboard?" });
+  expect(
+    await confirm
+      .getByRole("group")
+      .evaluate((el) => el.getBoundingClientRect().right),
+  ).toBeLessThanOrEqual(320);
+  await confirm.getByText(staying.title).click();
+  await expect(
+    confirm.getByRole("checkbox", { name: staying.title }),
+  ).not.toBeChecked();
+  await confirm.getByRole("button", { name: "Move", exact: true }).click();
+  await expect(page.getByText(/^Moved 1 dashboard to/)).toBeVisible();
+
+  const rows = await db
+    .select({ id: counters.id, teamId: counters.teamId })
+    .from(counters)
+    .where(inArray(counters.id, [along.id, staying.id]));
+  expect(rows.find((row) => row.id === along.id)?.teamId).toBe(team.id);
+  expect(rows.find((row) => row.id === staying.id)?.teamId).toBeNull();
+});
+
+test("move: owners move a counter from its page, admins don't get the option", async ({
+  browser,
+}) => {
+  const admin = await createTestUser("move-admin");
+  extraUsers.push(admin);
+  const team = await seedTeam([[admin, "admin"]]);
+  const counter = await seedPrivateCounter({ ownerId: owner.id });
+  const ownerContext = await newAuthedContext(browser, owner);
+  contexts.push(ownerContext);
+  const page = await ownerContext.newPage();
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto(`/c/${counter.id}`);
+  await waitForHydration(page);
+
+  // The hint in member management leads to the same dialog
+  await page.getByRole("button", { name: "Share", exact: true }).click();
+  await page.getByRole("button", { name: "People with access" }).click();
+  await page
+    .getByRole("button", { name: "Move this counter to a team" })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Move to team" });
+  await dialog.getByRole("group").getByText(team.name).click();
+  await expect(
+    dialog.getByRole("radio", { name: new RegExp(`^${team.name}`) }),
+  ).toBeChecked();
+  await dialog.getByRole("button", { name: "Move", exact: true }).click();
+  await expect(page.getByText(/^Moved to/)).toBeVisible();
+
+  const adminContext = await newAuthedContext(browser, admin);
+  contexts.push(adminContext);
+  const adminPage = await adminContext.newPage();
+  await adminPage.goto(`/c/${counter.id}`);
+  await waitForHydration(adminPage);
+  await expect(
+    adminPage.getByRole("button", { name: "Edit", exact: true }),
+  ).toBeVisible();
+  await expect(
+    adminPage.getByRole("button", { name: "Move", exact: true }),
+  ).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Counter actions" }).click();
+  await page.getByRole("button", { name: "Move", exact: true }).click();
+  const back = page.getByRole("dialog", { name: "Move counter" });
+  await expect(back).toContainText("The current link stops working");
+  await expect(back.getByRole("radio", { name: /^Personal/ })).toBeChecked();
+  await back.getByRole("button", { name: "Move", exact: true }).click();
+  await expect(page.getByText("Moved to your personal items.")).toBeVisible();
+  expect((await adminPage.goto(`/c/${counter.id}`))?.status()).toBe(404);
+});
+
+test("team page: members count directly, viewers only where they may", async ({
+  browser,
+}) => {
+  const viewer = await createTestUser("team-viewer");
+  extraUsers.push(viewer);
+  const team = await seedTeam([
+    [member, "incrementer"],
+    [viewer, "viewer"],
+  ]);
+  const [teamOnly, alsoDirect] = await Promise.all([
+    seedPrivateCounter({ teamId: team.id }),
+    seedPrivateCounter({ teamId: team.id }),
+  ]);
+  await db.insert(counterMembers).values({
+    counterId: alsoDirect.id,
+    userId: viewer.id,
+    role: "incrementer",
+  });
+  const open = async (user: TestUser) => {
+    const context = await newAuthedContext(browser, user);
+    contexts.push(context);
+    const page = await context.newPage();
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(`/t/${team.id}`);
+    await waitForHydration(page);
+    return page;
+  };
+  const memberPage = await open(member);
+  const viewerPage = await open(viewer);
+  const value = (page: Page) =>
+    page
+      .getByRole("main")
+      .getByRole("listitem")
+      .filter({ hasText: teamOnly.title })
+      .getByLabel("1", { exact: true });
+  // Room subscriptions need a moment after hydration
+  await viewerPage.waitForTimeout(1000);
+
+  await memberPage
+    .getByRole("button", { name: `Add one to ${teamOnly.title}` })
+    .click();
+  await expect(value(memberPage)).toBeVisible();
+  await expect(memberPage).toHaveURL(new RegExp(`/t/${team.id}`));
+
+  // The viewer sees the change live, but can only count where they have a direct role
+  await expect(value(viewerPage)).toBeVisible();
+  await expect(
+    viewerPage.getByRole("button", { name: `Add one to ${teamOnly.title}` }),
+  ).toHaveCount(0);
+  await expect(
+    viewerPage.getByRole("button", { name: `Add one to ${alsoDirect.title}` }),
+  ).toBeVisible();
+});
+
+test("team page: long texts and the actions menu on a phone", async ({
+  browser,
+}) => {
+  const team = await seedTeam([[member, "editor"]]);
+  await db
+    .update(teams)
+    .set({ description: "We count everything on the third floor. ".repeat(8) })
+    .where(eq(teams.id, team.id));
+  const context = await newAuthedContext(browser, owner);
+  contexts.push(context);
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto(`/t/${team.id}`);
+  await waitForHydration(page);
+
+  await expect(page.getByText(/^Created/)).toBeHidden();
+  await expect(page.getByRole("link", { name: /New counter/ })).toBeInViewport();
+  await page.getByRole("button", { name: "Show more" }).click();
+  await expect(page.getByText(/^Created/)).toBeVisible();
+
+  const menu = page.getByRole("button", { name: "Team actions" });
+  await menu.click();
+  await page.getByRole("button", { name: "Settings" }).click();
+  const settings = page.getByRole("dialog", { name: "Team Settings" });
+  await expect(settings).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(settings).toBeHidden();
+  await expect(menu).toBeFocused();
+
+  await menu.click();
+  await page.getByRole("button", { name: "Leave team" }).click();
+  await expect(page.getByRole("dialog", { name: "Leave team?" })).toBeVisible();
 });

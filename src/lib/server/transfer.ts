@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { db } from "$lib/db";
 import {
   counters,
@@ -146,6 +146,66 @@ function ownershipUpdate(
   };
 }
 
+/** Apply an already checked move of one resource: new owner, followers and event. */
+async function applyCounterMove(
+  tx: Tx,
+  actorUserId: string,
+  counter: Ownership & { id: string },
+  targetTeamId: string | null,
+): Promise<void> {
+  await tx
+    .update(counters)
+    .set(ownershipUpdate(actorUserId, targetTeamId, counter))
+    // biome-ignore lint/suspicious/noExplicitAny: UUID type mismatch
+    .where(eq(counters.id, counter.id as any));
+
+  if (counter.teamId !== null) {
+    await removeCounterFollowers(counter.id, tx);
+  }
+
+  await logTransfer(tx, actorUserId, "counter", counter, targetTeamId);
+}
+
+async function applyDashboardMove(
+  tx: Tx,
+  actorUserId: string,
+  dashboard: Ownership & { id: string },
+  targetTeamId: string | null,
+): Promise<void> {
+  await tx
+    .update(dashboards)
+    .set(ownershipUpdate(actorUserId, targetTeamId, dashboard))
+    // biome-ignore lint/suspicious/noExplicitAny: UUID type mismatch
+    .where(eq(dashboards.id, dashboard.id as any));
+
+  if (dashboard.teamId !== null) {
+    await removeDashboardFollowers(dashboard.id, tx);
+  }
+
+  await logTransfer(tx, actorUserId, "dashboard", dashboard, targetTeamId);
+}
+
+function logTransfer(
+  tx: Tx,
+  actorUserId: string,
+  resourceType: "counter" | "dashboard",
+  resource: Ownership & { id: string },
+  targetTeamId: string | null,
+) {
+  return logEventInTx(tx, {
+    eventType: "resource_transferred",
+    userId: actorUserId,
+    entityId: resource.id,
+    entityType: resourceType,
+    metadata: {
+      resourceType,
+      actorId: actorUserId,
+      fromTeamId: resource.teamId,
+      toTeamId: targetTeamId,
+    },
+  });
+}
+
 export async function transferCounter(
   actorUserId: string,
   counterId: string,
@@ -179,28 +239,12 @@ export async function transferCounter(
     );
     if (!check.ok) return check;
 
-    await tx
-      .update(counters)
-      .set(ownershipUpdate(actorUserId, targetTeamId, counter))
-      // biome-ignore lint/suspicious/noExplicitAny: UUID type mismatch
-      .where(eq(counters.id, counterId as any));
-
-    if (counter.teamId !== null) {
-      await removeCounterFollowers(counterId, tx);
-    }
-
-    await logEventInTx(tx, {
-      eventType: "resource_transferred",
-      userId: actorUserId,
-      entityId: counterId,
-      entityType: "counter",
-      metadata: {
-        resourceType: "counter",
-        actorId: actorUserId,
-        fromTeamId: counter.teamId,
-        toTeamId: targetTeamId,
-      },
-    });
+    await applyCounterMove(
+      tx,
+      actorUserId,
+      { ...counter, id: counterId },
+      targetTeamId,
+    );
 
     return { ok: true };
   });
@@ -315,54 +359,14 @@ export async function transferDashboard(
       }
     }
 
-    await tx
-      .update(dashboards)
-      .set(ownershipUpdate(actorUserId, targetTeamId, dashboard))
-      // biome-ignore lint/suspicious/noExplicitAny: UUID type mismatch
-      .where(eq(dashboards.id, dashboardId as any));
-
-    if (dashboard.teamId !== null) {
-      await removeDashboardFollowers(dashboardId, tx);
-    }
-
-    await logEventInTx(tx, {
-      eventType: "resource_transferred",
-      userId: actorUserId,
-      entityId: dashboardId,
-      entityType: "dashboard",
-      metadata: {
-        resourceType: "dashboard",
-        actorId: actorUserId,
-        fromTeamId: dashboard.teamId,
-        toTeamId: targetTeamId,
-      },
-    });
-
-    if (movedCounters.length > 0) {
-      for (const counter of movedCounters) {
-        await tx
-          .update(counters)
-          .set(ownershipUpdate(actorUserId, targetTeamId, counter))
-          // biome-ignore lint/suspicious/noExplicitAny: UUID type mismatch
-          .where(eq(counters.id, counter.id as any));
-
-        if (counter.teamId !== null) {
-          await removeCounterFollowers(counter.id, tx);
-        }
-
-        await logEventInTx(tx, {
-          eventType: "resource_transferred",
-          userId: actorUserId,
-          entityId: counter.id,
-          entityType: "counter",
-          metadata: {
-            resourceType: "counter",
-            actorId: actorUserId,
-            fromTeamId: counter.teamId,
-            toTeamId: targetTeamId,
-          },
-        });
-      }
+    await applyDashboardMove(
+      tx,
+      actorUserId,
+      { ...dashboard, id: dashboardId },
+      targetTeamId,
+    );
+    for (const counter of movedCounters) {
+      await applyCounterMove(tx, actorUserId, counter, targetTeamId);
     }
 
     return { ok: true };
@@ -373,6 +377,104 @@ export async function transferDashboard(
       dashboardId,
       targetTeamId,
       counters: counterIds.length,
+    });
+  }
+
+  return result;
+}
+
+/**
+ * Move several personally owned resources into a team. Everything is checked before the
+ * first change, so one item that can't be moved leaves all of them where they are.
+ */
+export async function moveResourcesIntoTeam(
+  actorUserId: string,
+  teamId: string,
+  resources: { counterIds: string[]; dashboardIds: string[] },
+): Promise<TransferResult> {
+  const counterIds = [...new Set(resources.counterIds)];
+  const dashboardIds = [...new Set(resources.dashboardIds)];
+  const getRole = memoizedRoleLookup();
+
+  const result = await db.transaction(async (tx): Promise<TransferResult> => {
+    if (!(await teamExists(tx, teamId))) return fail(404, "Team not found");
+    await lockActorMemberships(tx, actorUserId, [teamId]);
+
+    // Dashboards before counters, each in ID order: the same order as transferDashboard
+    const dashboardRows =
+      dashboardIds.length === 0
+        ? []
+        : await tx
+            .select({
+              id: dashboards.id,
+              title: dashboards.title,
+              ownerId: dashboards.ownerId,
+              teamId: dashboards.teamId,
+              visibilityMode: dashboards.visibilityMode,
+            })
+            .from(dashboards)
+            // biome-ignore lint/suspicious/noExplicitAny: UUID type mismatch
+            .where(inArray(dashboards.id, dashboardIds as any))
+            .orderBy(asc(dashboards.id))
+            .for("update");
+    const counterRows =
+      counterIds.length === 0
+        ? []
+        : await tx
+            .select({
+              id: counters.id,
+              title: counters.title,
+              ownerId: counters.ownerId,
+              teamId: counters.teamId,
+              visibilityMode: counters.visibilityMode,
+            })
+            .from(counters)
+            // biome-ignore lint/suspicious/noExplicitAny: UUID type mismatch
+            .where(inArray(counters.id, counterIds as any))
+            .orderBy(asc(counters.id))
+            .for("update");
+
+    if (
+      dashboardRows.length < dashboardIds.length ||
+      counterRows.length < counterIds.length
+    ) {
+      return fail(404, "Some of the selected items no longer exist");
+    }
+
+    for (const resource of [...dashboardRows, ...counterRows]) {
+      if (resource.teamId !== null || resource.ownerId !== actorUserId) {
+        return fail(
+          403,
+          // Only name items the actor created: others may be private
+          resource.ownerId === actorUserId
+            ? `"${resource.title}" already belongs to a team`
+            : "Only the owner can move a personal resource",
+        );
+      }
+      const check = await checkTransfer(
+        actorUserId,
+        resource,
+        teamId,
+        getRole,
+      );
+      if (!check.ok) return check;
+    }
+
+    for (const dashboard of dashboardRows) {
+      await applyDashboardMove(tx, actorUserId, dashboard, teamId);
+    }
+    for (const counter of counterRows) {
+      await applyCounterMove(tx, actorUserId, counter, teamId);
+    }
+
+    return { ok: true };
+  });
+
+  if (result.ok) {
+    logger.info("Resources moved into team", {
+      teamId,
+      counters: counterIds.length,
+      dashboards: dashboardIds.length,
     });
   }
 

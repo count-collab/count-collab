@@ -3,7 +3,6 @@
   import FullscreenOverlay from "$lib/components/FullscreenOverlay.svelte";
   import Slider from "$lib/components/Slider.svelte";
   import Switch from "$lib/components/Switch.svelte";
-  import TransferOwnershipSection from "$lib/components/TransferOwnershipSection.svelte";
   import type { CounterMode, CounterVisibilityMode } from "$lib/db/schema";
   import { updateCounterSchema } from "$lib/utils/counter-validation";
 
@@ -27,9 +26,6 @@
     counter,
     goals,
     canEdit,
-    canTransfer = false,
-    team = null,
-    transferTargets = [],
     onsave,
   }: {
     open: boolean;
@@ -47,9 +43,6 @@
     };
     goals: Goal[];
     canEdit: boolean;
-    canTransfer?: boolean;
-    team?: { id: string; name: string } | null;
-    transferTargets?: { id: string; name: string }[];
     onsave?: () => void;
   } = $props();
 
@@ -595,15 +588,6 @@
           </p>
         </section>
 
-        {#if canTransfer}
-          <TransferOwnershipSection
-            type="counter"
-            entityId={counter.id}
-            {team}
-            {transferTargets}
-            ontransferred={close}
-          />
-        {/if}
 
   {#snippet footer()}
     <div class="space-y-2">

@@ -458,67 +458,35 @@ describe("Counter detail page", () => {
       expect(screen.queryByRole("link", { name: "Alpha" })).toBeNull();
     });
 
-    it("shows the Ownership section in settings when the user can transfer", async () => {
+    it("offers moving a personal counter to a team in the page actions", async () => {
       render(Page, {
         props: {
           data: makePageData({
-            canEdit: true,
             canTransfer: true,
-            goals: [],
-            transferTargets: [{ id: "team-2", name: "Beta" }],
+            transferTargets: [{ id: "team-2", name: "Beta", role: "editor" }],
           }) as never,
         },
       });
 
-      await fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+      await fireEvent.click(screen.getByRole("button", { name: "Move" }));
 
-      expect(screen.getByRole("heading", { name: "Ownership" })).toBeTruthy();
-      expect(screen.getByRole("option", { name: "Beta" })).toBeTruthy();
-      expect(
-        screen.queryByRole("option", { name: "Personal (me)" }),
-      ).toBeNull();
-      expect(screen.getByRole("button", { name: "Transfer" })).toBeTruthy();
+      const dialog = screen.getByRole("dialog", { name: "Move to team" });
+      expect(dialog.textContent).toContain("Beta");
     });
 
-    it("offers moving a team counter back to personal ownership", async () => {
-      render(Page, {
-        props: {
-          data: makePageData({
-            canEdit: true,
-            canTransfer: true,
-            goals: [],
-            team,
-            teamRole: "admin",
-            transferTargets: [],
-          }) as never,
-        },
-      });
-
-      await fireEvent.click(screen.getByRole("button", { name: "Edit" }));
-
-      expect(
-        screen.getByRole("option", { name: "Personal (me)" }),
-      ).toBeTruthy();
-    });
-
-    it("hides the Ownership section when the user cannot transfer", async () => {
+    it("offers no move without permission", () => {
       render(Page, {
         props: {
           data: makePageData({
             canEdit: true,
             canTransfer: false,
-            goals: [],
-            transferTargets: [],
+            team,
+            teamRole: "admin",
           }) as never,
         },
       });
 
-      await fireEvent.click(screen.getByRole("button", { name: "Edit" }));
-
-      expect(
-        screen.getByRole("dialog", { name: "Counter Settings" }),
-      ).toBeTruthy();
-      expect(screen.queryByRole("heading", { name: "Ownership" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Move" })).toBeNull();
     });
   });
 });

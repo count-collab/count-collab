@@ -273,6 +273,9 @@ export const deleteTeamSchema = z.object({
 });
 export type DeleteTeamInput = z.infer<typeof deleteTeamSchema>;
 
+/** Most items that can be moved into a team at once. */
+export const MOVE_LIMIT = 100;
+
 export const transferSchema = z.object({
   teamId: z.string().uuid("Invalid team ID format").nullable(),
   counterIds: z
@@ -282,6 +285,21 @@ export const transferSchema = z.object({
     .default([]),
 });
 export type TransferInput = z.infer<typeof transferSchema>;
+
+export const moveIntoTeamSchema = z
+  .object({
+    counterIds: z.array(z.string().uuid("Invalid counter ID format")).default([]),
+    dashboardIds: z
+      .array(z.string().uuid("Invalid dashboard ID format"))
+      .default([]),
+  })
+  .refine(
+    ({ counterIds, dashboardIds }) => {
+      const total = counterIds.length + dashboardIds.length;
+      return total >= 1 && total <= MOVE_LIMIT;
+    },
+    { message: `Select between 1 and ${MOVE_LIMIT} items`, path: ["counterIds"] },
+  );
 
 // ── Global Settings ─────────────────────────────────────────────
 

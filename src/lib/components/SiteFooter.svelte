@@ -30,6 +30,13 @@
           </li>
           <li>
             <a
+              href="/teams"
+              class="text-sm text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 transition"
+              >Teams</a
+            >
+          </li>
+          <li>
+            <a
               href="/use-cases"
               class="text-sm text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 transition"
               >Use Cases</a

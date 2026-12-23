@@ -34,6 +34,8 @@
     invitations: Invitation[];
     team?: { id: string; name: string } | null;
     teamLinked?: boolean;
+    /** Offered for personal resources, to move them into a team instead. */
+    onmove?: () => void;
     onupdate: () => void;
   };
 
@@ -46,6 +48,7 @@
     invitations,
     team = null,
     teamLinked = false,
+    onmove,
     onupdate,
   }: Props = $props();
 
@@ -519,6 +522,32 @@
             </p>
           {/if}
         </section>
+
+        {#if onmove}
+          <section
+            class="flex items-start gap-3 rounded-lg bg-blue-50 p-4 text-sm dark:bg-blue-900/20"
+          >
+            <ion-icon
+              name="people-outline"
+              class="mt-0.5 shrink-0 text-blue-600 dark:text-blue-400"
+              style="font-size: 20px;"
+              aria-hidden="true"
+            ></ion-icon>
+            <div>
+              <p class="text-slate-700 dark:text-slate-300">
+                Sharing several counters with the same people? In a team, you
+                add everyone once.
+              </p>
+              <button
+                type="button"
+                onclick={onmove}
+                class="mt-1 inline-flex min-h-9 items-center font-medium text-blue-600 hover:underline dark:text-blue-400"
+              >
+                Move this {entityLabel} to a team
+              </button>
+            </div>
+          </section>
+        {/if}
 
         {#if visibilityMode === "private"}
           <section class="space-y-4">

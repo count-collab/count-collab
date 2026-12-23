@@ -19,7 +19,7 @@
     };
     canCount: boolean;
     /** Where the tile is shown, for analytics only. */
-    source: "home" | "dashboard";
+    source: "home" | "dashboard" | "team";
     /** Offer − next to + on counters that go both ways. */
     bothDirections?: boolean;
     /** Allow a bigger number where the layout has room. */

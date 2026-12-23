@@ -8,6 +8,7 @@ const {
   mockCheckCounterCooldown,
   mockGetCounterAccess,
   mockIsFollowingCounter,
+  mockGetActingTeamRole,
 } = vi.hoisted(() => ({
   mockGetCounter: vi.fn(),
   mockCanViewPrivateCounter: vi.fn(),
@@ -16,6 +17,7 @@ const {
   mockCheckCounterCooldown: vi.fn(),
   mockGetCounterAccess: vi.fn(),
   mockIsFollowingCounter: vi.fn(),
+  mockGetActingTeamRole: vi.fn(),
 }));
 
 // Only the goals query (select/from/where/orderBy) is reached in these tests
@@ -50,10 +52,12 @@ vi.mock("$lib/server/members", () => ({ getCounterMembers: vi.fn() }));
 vi.mock("$lib/server/ratelimit", () => ({
   checkCounterCooldown: mockCheckCounterCooldown,
 }));
-vi.mock("$lib/server/team-authorize", () => ({ getActingTeamRole: vi.fn() }));
+vi.mock("$lib/server/team-authorize", () => ({
+  getActingTeamRole: mockGetActingTeamRole,
+}));
 vi.mock("$lib/server/teams", () => ({
   getTeam: vi.fn(),
-  listEditableTeams: vi.fn(),
+  listEditableTeams: vi.fn(async () => []),
 }));
 vi.mock("$lib/server/logger", () => ({
   logger: { warn: vi.fn(), info: vi.fn(), error: vi.fn() },
@@ -321,5 +325,46 @@ describe("counter page share token exposure", () => {
       makeEvent({ slug: "secret-plans", search: "?token=tok123" }),
     );
     expect(tokenHolder.canIncrement).toBe(true);
+  });
+});
+
+describe("counter page move permission", () => {
+  const counter = {
+    id: ID,
+    title: "Team One",
+    description: null,
+    count: 0,
+    ownerId: null,
+    visibilityMode: "public",
+    scoreboardEnabled: false,
+    lastActivityAt: new Date(),
+  };
+
+  async function canTransfer() {
+    const data = (await (load as (e: never) => Promise<unknown>)(
+      makeEvent({ userId: "user", slug: "team-one" }),
+    )) as { canTransfer: boolean };
+    return data.canTransfer;
+  }
+
+  // Users with the global team permission act as "owner"
+  it.each([
+    ["owner", true],
+    ["admin", false],
+    ["editor", false],
+    [null, false],
+  ])("team %s: %s", async (role, expected) => {
+    mockGetCounter.mockResolvedValue({ ...counter, teamId: "team-1" });
+    mockGetCounterAccess.mockResolvedValue({ isOwner: false });
+    mockGetActingTeamRole.mockResolvedValue(role);
+
+    expect(await canTransfer()).toBe(expected);
+  });
+
+  it("allows personal owners", async () => {
+    mockGetCounter.mockResolvedValue({ ...counter, teamId: null });
+    mockGetCounterAccess.mockResolvedValue({ isOwner: true });
+
+    expect(await canTransfer()).toBe(true);
   });
 });

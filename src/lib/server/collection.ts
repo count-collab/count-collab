@@ -4,6 +4,8 @@ import {
   count as countFn,
   desc,
   eq,
+  ilike,
+  inArray,
   isNotNull,
   isNull,
   or,
@@ -19,6 +21,7 @@ import {
 } from "$lib/collection";
 import { db } from "$lib/db";
 import {
+  type CounterVisibilityMode,
   counterFollowers,
   counterMembers,
   counters,
@@ -31,7 +34,9 @@ import {
   users,
 } from "$lib/db/schema";
 import { mapTeamRoleToCounterRole, maxCounterRole } from "$lib/roles";
+import { escapeLikePattern } from "$lib/server/crypto";
 import { hasPermission } from "$lib/server/permissions";
+import { getUserTeamRole } from "$lib/server/team-authorize";
 
 export const COLLECTION_PAGE_SIZE = 16;
 
@@ -192,6 +197,54 @@ export async function listCollectionCounters(
   return { items, total, page, totalPages };
 }
 
+/** Add whether the user may count to counters owned by one team. */
+export async function withCountPermission<
+  T extends { id: string; visibilityMode: CounterVisibilityMode },
+>(
+  userId: string,
+  teamId: string,
+  items: T[],
+): Promise<(T & { canCount: boolean })[]> {
+  if (items.length === 0) return [];
+
+  // Membership, not the acting role: managing any team does not include counting
+  const [teamRole, directRoles, saved, canEditAny] = await Promise.all([
+    getUserTeamRole(userId, teamId),
+    db
+      .select({ id: counterMembers.counterId, role: counterMembers.role })
+      .from(counterMembers)
+      .innerJoin(counters, eq(counters.id, counterMembers.counterId))
+      .where(
+        and(
+          eq(counterMembers.userId, userId),
+          // biome-ignore lint/suspicious/noExplicitAny: UUID type mismatch
+          eq(counters.teamId, teamId as any),
+        ),
+      ),
+    db
+      .select({ id: counterFollowers.counterId })
+      .from(counterFollowers)
+      .where(eq(counterFollowers.userId, userId)),
+    hasPermission(userId, "counter:edit_any"),
+  ]);
+  const directRoleById = new Map(directRoles.map((row) => [row.id, row.role]));
+  const savedIds = new Set(saved.map((row) => row.id));
+
+  return items.map((item) => ({
+    ...item,
+    canCount: canCountFromCollection({
+      visibilityMode: item.visibilityMode,
+      isOwned: false,
+      role: maxCounterRole(
+        directRoleById.get(item.id) ?? null,
+        teamRole ? mapTeamRoleToCounterRole(teamRole) : null,
+      ),
+      isSaved: savedIds.has(item.id),
+      canEditAny,
+    }),
+  }));
+}
+
 function dashboardJoins(userId: string) {
   return {
     direct: and(
@@ -292,4 +345,89 @@ export async function listCollectionDashboards(
   );
 
   return { items, total, page, totalPages };
+}
+
+export type MovableItem = {
+  id: string;
+  title: string;
+  description: string | null;
+  isPrivate: boolean;
+  /** A counter's value, or how many counters a dashboard has. */
+  count: number;
+  /** The user's own counters on a dashboard, which can move along. */
+  counters: { id: string; title: string }[];
+};
+
+/** Personally owned resources the user can move into a team, latest update first. */
+export async function listMovableResources(
+  userId: string,
+  type: "counters" | "dashboards",
+  query: string,
+  limit: number,
+): Promise<{ items: MovableItem[]; total: number }> {
+  const table = type === "counters" ? counters : dashboards;
+  const pattern = `%${escapeLikePattern(query)}%`;
+  const where = and(
+    eq(table.ownerId, userId),
+    isNull(table.teamId),
+    query ? ilike(table.title, pattern) : undefined,
+  );
+  const count =
+    type === "counters"
+      ? sql<number>`${counters.count}`
+      : sql<number>`(
+          select count(distinct ${dashboardItems.counterId})
+          from ${dashboardItems}
+          where ${dashboardItems.dashboardId} = ${dashboards}."id"
+        )`;
+
+  const [rows, [{ total }]] = await Promise.all([
+    db
+      .select({
+        id: table.id,
+        title: table.title,
+        description: table.description,
+        visibilityMode: table.visibilityMode,
+        count: count.mapWith(Number),
+      })
+      .from(table)
+      .where(where)
+      .orderBy(desc(table.updatedAt), asc(table.id))
+      .limit(limit),
+    db.select({ total: countFn() }).from(table).where(where),
+  ]);
+
+  const onDashboards =
+    type === "dashboards" && rows.length > 0
+      ? await db
+          .selectDistinct({
+            dashboardId: dashboardItems.dashboardId,
+            id: counters.id,
+            title: counters.title,
+          })
+          .from(dashboardItems)
+          .innerJoin(counters, eq(counters.id, dashboardItems.counterId))
+          .where(
+            and(
+              inArray(
+                dashboardItems.dashboardId,
+                rows.map((row) => row.id),
+              ),
+              eq(counters.ownerId, userId),
+              isNull(counters.teamId),
+            ),
+          )
+          .orderBy(asc(counters.title))
+      : [];
+
+  return {
+    items: rows.map(({ visibilityMode, ...row }) => ({
+      ...row,
+      isPrivate: visibilityMode === "private",
+      counters: onDashboards
+        .filter((counter) => counter.dashboardId === row.id)
+        .map(({ id, title }) => ({ id, title })),
+    })),
+    total: Number(total),
+  };
 }

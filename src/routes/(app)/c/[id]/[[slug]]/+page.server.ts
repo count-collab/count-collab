@@ -3,7 +3,6 @@ import { asc, count as countFn, desc, eq } from "drizzle-orm";
 import { slugify } from "$lib/counter";
 import { db } from "$lib/db";
 import { counterGoals, counterHistory, users } from "$lib/db/schema";
-import { isTeamRoleAtLeast } from "$lib/roles";
 import {
   canDeleteCounter,
   canEditCounter,
@@ -127,11 +126,9 @@ export const load: PageServerLoad = async ({
   const canTransfer =
     !!userId &&
     (isOwner ||
+      // Moving out of a team needs its owner, as in checkTransfer
       (!!counter.teamId &&
-        isTeamRoleAtLeast(
-          await getActingTeamRole(userId, counter.teamId),
-          "admin",
-        )));
+        (await getActingTeamRole(userId, counter.teamId)) === "owner"));
   const transferTargets =
     userId && canTransfer
       ? (await listEditableTeams(userId)).filter((t) => t.id !== counter.teamId)

@@ -9,6 +9,7 @@ import { browser } from "$app/environment";
   import LeaveModal from "$lib/components/LeaveModal.svelte";
   import MetaTags from "$lib/components/MetaTags.svelte";
   import Modal from "$lib/components/Modal.svelte";
+  import MoveDialog from "$lib/components/MoveDialog.svelte";
   import ResourceHeader from "$lib/components/ResourceHeader.svelte";
   import ShareSheet from "$lib/components/ShareSheet.svelte";
   import SharingOverlay from "$lib/components/SharingOverlay.svelte";
@@ -76,6 +77,7 @@ import { browser } from "$app/environment";
   let showShareSheet = $state(false);
   let showPeopleOverlay = $state(false);
   let showLeaveModal = $state(false);
+  let showMoveDialog = $state(false);
 
   const canLeave = $derived(data.isDirectMember && !data.canManage);
   const shareToken = $derived(
@@ -468,6 +470,17 @@ import { browser } from "$app/environment";
             Edit
           </button>
         {/if}
+        {#if data.canTransfer}
+          <button
+            type="button"
+            onclick={() => (showMoveDialog = true)}
+            class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg hover:bg-slate-50 transition inline-flex items-center gap-1.5 dark:border-slate-600 dark:hover:bg-slate-700"
+          >
+            <ion-icon name="swap-horizontal-outline" style="font-size: 16px;"
+            ></ion-icon>
+            Move
+          </button>
+        {/if}
         {#if canLeave}
           <button
             type="button"
@@ -491,7 +504,7 @@ import { browser } from "$app/environment";
       </div>
 
       <!-- Mobile actions dropdown -->
-      {#if data.canEdit || data.canDelete || canLeave || canFollow}
+      {#if data.canEdit || data.canDelete || data.canTransfer || canLeave || canFollow}
         <div class="relative sm:hidden shrink-0">
           <button
             type="button"
@@ -583,6 +596,22 @@ import { browser } from "$app/environment";
                   <ion-icon name="create-outline" style="font-size: 16px;"
                   ></ion-icon>
                   Edit
+                </button>
+              {/if}
+              {#if data.canTransfer}
+                <button
+                  type="button"
+                  onclick={() => {
+                    showActionsMenu = false;
+                    showMoveDialog = true;
+                  }}
+                  class="w-full flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-700"
+                >
+                  <ion-icon
+                    name="swap-horizontal-outline"
+                    style="font-size: 16px;"
+                  ></ion-icon>
+                  {data.team ? "Move" : "Move to team"}
                 </button>
               {/if}
               {#if canLeave}
@@ -951,7 +980,25 @@ import { browser } from "$app/environment";
     invitations={data.invitations}
     team={data.team}
     teamLinked={data.teamRole !== null}
+    onmove={data.canTransfer && !data.team
+      ? () => {
+          showPeopleOverlay = false;
+          showMoveDialog = true;
+        }
+      : undefined}
     onupdate={() => invalidate(`dashboard:${data.dashboard.id}`)}
+  />
+{/if}
+
+{#if data.canTransfer}
+  <MoveDialog
+    bind:open={showMoveDialog}
+    type="dashboard"
+    entityId={data.dashboard.id}
+    isPrivate={visibilityMode === "private"}
+    team={data.team}
+    targets={data.transferTargets}
+    {dashboardCounters}
   />
 {/if}
 
@@ -969,10 +1016,6 @@ import { browser } from "$app/environment";
 <DashboardSettingsOverlay
   bind:open={showEditModal}
   dashboard={data.dashboard}
-  canTransfer={data.canTransfer}
-  team={data.team}
-  transferTargets={data.transferTargets}
-  {dashboardCounters}
   onsave={() => invalidate(`dashboard:${data.dashboard.id}`)}
 />
 

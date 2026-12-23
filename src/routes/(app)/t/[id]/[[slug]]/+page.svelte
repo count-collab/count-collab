@@ -6,10 +6,12 @@
     replaceState,
   } from "$app/navigation";
   import { page } from "$app/stores";
-  import CounterCard from "$lib/components/CounterCard.svelte";
+  import CounterTile from "$lib/components/CounterTile.svelte";
   import DashboardCard from "$lib/components/DashboardCard.svelte";
   import MetaTags from "$lib/components/MetaTags.svelte";
   import Modal from "$lib/components/Modal.svelte";
+  import MoveIntoTeamOverlay from "$lib/components/MoveIntoTeamOverlay.svelte";
+  import ResourceHeader from "$lib/components/ResourceHeader.svelte";
   import RoleDialog from "$lib/components/RoleDialog.svelte";
   import Switch from "$lib/components/Switch.svelte";
   import TeamSettingsOverlay from "$lib/components/TeamSettingsOverlay.svelte";
@@ -75,6 +77,7 @@
     return tabIds.find((id) => id === tab) ?? "counters";
   }
 
+  let showMoveOverlay = $state(false);
   let activeTab = $state<TabId>(tabFromUrl($page.url));
 
   // Shallow routing leaves $page.url stale, so re-sync only on real navigations
@@ -94,6 +97,14 @@
   // ── Settings overlay ──
   let showSettings = $state(false);
   let settingsButton = $state<HTMLButtonElement | null>(null);
+  let showActionsMenu = $state(false);
+  let actionsButton = $state<HTMLButtonElement | null>(null);
+
+  /** On small screens the buttons are hidden, so focus returns to the menu instead. */
+  function focusAction(button: HTMLButtonElement | null) {
+    button?.focus();
+    if (document.activeElement !== button) actionsButton?.focus();
+  }
 
   function handleTabKeydown(event: KeyboardEvent, index: number) {
     const targets: Record<string, number> = {
@@ -173,7 +184,7 @@
 
   function closeLeaveModal() {
     showLeaveModal = false;
-    leaveButton?.focus();
+    focusAction(leaveButton);
   }
 
   async function handleLeave() {
@@ -387,25 +398,10 @@
 
 <div class="flex flex-col">
   <!-- Header -->
-  <header class="pb-6">
-    <div class="flex items-start justify-between gap-2">
-      <div class="min-w-0 flex-1">
-        <h1
-          class="text-xl font-bold text-slate-900 dark:text-slate-100 break-words"
-        >
-          {data.team.name}
-        </h1>
-        {#if data.team.description}
-          <p
-            class="text-sm text-slate-500 dark:text-slate-400 mt-0.5 break-words"
-          >
-            {data.team.description}
-          </p>
-        {/if}
-      </div>
-
+  <ResourceHeader title={data.team.name} description={data.team.description}>
+    {#snippet actions()}
       {#if data.canManage || myMembership}
-        <div class="flex flex-wrap justify-end gap-2 shrink-0 ml-4">
+        <div class="hidden sm:flex gap-2 shrink-0">
           {#if data.canManage}
             <button
               type="button"
@@ -431,10 +427,64 @@
             </button>
           {/if}
         </div>
-      {/if}
-    </div>
 
-    <div class="flex flex-wrap items-center gap-2 mt-2">
+        <div class="relative sm:hidden shrink-0">
+          <button
+            type="button"
+            bind:this={actionsButton}
+            onclick={() => (showActionsMenu = !showActionsMenu)}
+            aria-label="Team actions"
+            aria-expanded={showActionsMenu}
+            class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-slate-600 hover:bg-slate-100 transition dark:text-slate-400 dark:hover:bg-slate-800"
+          >
+            <ion-icon name="ellipsis-vertical" style="font-size: 20px;"
+            ></ion-icon>
+          </button>
+          {#if showActionsMenu}
+            <button
+              type="button"
+              class="fixed inset-0 z-40"
+              aria-label="Close menu"
+              onclick={() => (showActionsMenu = false)}
+            ></button>
+            <div
+              class="absolute right-0 top-full mt-1 z-50 w-44 bg-white rounded-lg shadow-lg border border-slate-200 py-1 dark:bg-slate-800 dark:shadow-slate-900/50 dark:border-slate-700"
+            >
+              {#if data.canManage}
+                <button
+                  type="button"
+                  onclick={() => {
+                    showActionsMenu = false;
+                    showSettings = true;
+                  }}
+                  class="w-full flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-700"
+                >
+                  <ion-icon name="settings-outline" style="font-size: 16px;"
+                  ></ion-icon>
+                  Settings
+                </button>
+              {/if}
+              {#if myMembership}
+                <button
+                  type="button"
+                  onclick={() => {
+                    showActionsMenu = false;
+                    openLeaveModal();
+                  }}
+                  class="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20"
+                >
+                  <ion-icon name="exit-outline" style="font-size: 16px;"
+                  ></ion-icon>
+                  Leave team
+                </button>
+              {/if}
+            </div>
+          {/if}
+        </div>
+      {/if}
+    {/snippet}
+
+    {#snippet details()}
       {#if displayRole}
         <span
           class="text-xs px-2 py-0.5 rounded-full {roleBadgeClass(displayRole)}"
@@ -446,14 +496,14 @@
       <span class="text-xs text-slate-400 dark:text-slate-500">
         Created {new Date(data.team.createdAt).toLocaleDateString()}
       </span>
-    </div>
-  </header>
+    {/snippet}
+  </ResourceHeader>
 
   <!-- Tabs -->
   <div
     role="tablist"
     aria-label="Team sections"
-    class="flex gap-1 border-b border-slate-200 dark:border-slate-700 mb-8"
+    class="flex sm:gap-1 border-b border-slate-200 dark:border-slate-700 mb-8"
   >
     {#each tabs as tab, index (tab.id)}
       <button
@@ -465,16 +515,21 @@
         tabindex={activeTab === tab.id ? 0 : -1}
         onclick={() => selectTab(tab.id)}
         onkeydown={(e) => handleTabKeydown(e, index)}
-        class="inline-flex flex-1 sm:flex-none items-center justify-center gap-1.5 px-2 sm:px-4 py-2 -mb-px border-b-2 text-sm font-medium whitespace-nowrap transition-colors {activeTab ===
+        class="inline-flex flex-1 sm:flex-none items-center justify-center gap-1 sm:gap-1.5 px-1 sm:px-4 py-2 -mb-px border-b-2 text-[13px] sm:text-sm font-medium whitespace-nowrap transition-colors {activeTab ===
         tab.id
           ? 'text-blue-600 dark:text-blue-400 border-blue-600 dark:border-blue-400'
           : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'}"
       >
-        <ion-icon name={tab.icon} style="font-size: 16px;"></ion-icon>
+        <ion-icon
+          name={tab.icon}
+          class="max-sm:hidden"
+          style="font-size: 16px;"
+          aria-hidden="true"
+        ></ion-icon>
         {tab.label}
         {#if tab.count !== undefined}
           <span
-            class="inline-flex items-center rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-xs font-medium text-slate-600 dark:text-slate-300"
+            class="inline-flex items-center rounded-full bg-slate-100 dark:bg-slate-800 px-1.5 sm:px-2 py-0.5 text-xs font-medium text-slate-600 dark:text-slate-300"
           >
             {tab.count}
           </span>
@@ -491,7 +546,16 @@
     {#if activeTab === "counters"}
       <section>
         {#if data.canEditResources}
-          <div class="flex justify-end mb-4">
+          <div class="flex justify-end gap-2 mb-4">
+            <button
+              type="button"
+              onclick={() => (showMoveOverlay = true)}
+              class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg hover:bg-slate-50 transition inline-flex items-center gap-1.5 dark:border-slate-600 dark:hover:bg-slate-700"
+            >
+              <ion-icon name="swap-horizontal-outline" style="font-size: 16px;"
+              ></ion-icon>
+              Move existing
+            </button>
             <a
               href="/create?type=counter&teamId={data.team.id}"
               class="px-3 py-1.5 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition inline-flex items-center gap-1.5"
@@ -515,17 +579,44 @@
             </p>
           </div>
         {:else}
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <ul
+            class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+          >
             {#each data.resources.counters as counter (counter.id)}
-              <CounterCard {counter} />
+              <li>
+                <CounterTile
+                  {counter}
+                  canCount={counter.canCount}
+                  source="team"
+                >
+                  {#snippet details()}
+                    {#if counter.description}
+                      <p
+                        class="truncate text-sm text-slate-500 dark:text-slate-400"
+                      >
+                        {counter.description}
+                      </p>
+                    {/if}
+                  {/snippet}
+                </CounterTile>
+              </li>
             {/each}
-          </div>
+          </ul>
         {/if}
       </section>
     {:else if activeTab === "dashboards"}
       <section>
         {#if data.canEditResources}
-          <div class="flex justify-end mb-4">
+          <div class="flex justify-end gap-2 mb-4">
+            <button
+              type="button"
+              onclick={() => (showMoveOverlay = true)}
+              class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg hover:bg-slate-50 transition inline-flex items-center gap-1.5 dark:border-slate-600 dark:hover:bg-slate-700"
+            >
+              <ion-icon name="swap-horizontal-outline" style="font-size: 16px;"
+              ></ion-icon>
+              Move existing
+            </button>
             <a
               href="/create?type=dashboard&teamId={data.team.id}"
               class="px-3 py-1.5 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition inline-flex items-center gap-1.5"
@@ -586,6 +677,15 @@
     {/if}
   </div>
 </div>
+
+{#if data.canEditResources && data.role}
+  <MoveIntoTeamOverlay
+    bind:open={showMoveOverlay}
+    type={activeTab === "dashboards" ? "dashboards" : "counters"}
+    team={{ id: data.team.id, name: data.team.name }}
+    role={data.role}
+  />
+{/if}
 
 {#snippet inviteSection()}
   <section class="space-y-4">
@@ -931,7 +1031,7 @@
   bind:open={showLeaveModal}
   title="Leave team?"
   describedBy="leave-team-description"
-  onclose={() => leaveButton?.focus()}
+  onclose={() => focusAction(leaveButton)}
 >
   <div class="space-y-4">
     <p
@@ -1011,6 +1111,6 @@
     canDelete={data.canDelete}
     counterCount={data.resources.counters.length}
     dashboardCount={data.resources.dashboards.length}
-    onclose={() => settingsButton?.focus()}
+    onclose={() => focusAction(settingsButton)}
   />
 {/if}
