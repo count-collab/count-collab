@@ -75,7 +75,8 @@
           private counters, a valid share-token link grants access to view and
           change the count, even without signing in. Forwarding the link grants
           the same viewing and counting access, not management permissions.
-          Regenerating it invalidates the old link and removes followers;
+          Resetting it invalidates the old link and removes the counter from the
+          lists of people who saved it;
           separately granted counter or team membership access is unchanged.
         </p>
       </div>

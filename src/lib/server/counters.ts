@@ -15,7 +15,6 @@ import {
 import { db } from "$lib/db";
 import type {
   Counter,
-  CounterMemberRole,
   CounterMode,
   CounterVisibilityMode,
   NewCounter,
@@ -28,10 +27,8 @@ import {
   counterMembers,
   counters as countersTable,
   teamMembers,
-  teams,
   users,
 } from "$lib/db/schema";
-import { mapTeamRoleToCounterRole, maxCounterRole } from "$lib/roles";
 import { type CounterSearchResult, SEARCH_LIMIT } from "$lib/search";
 import { createCache } from "$lib/server/cache";
 import {
@@ -495,8 +492,6 @@ export async function deleteCounter(
   return result.length > 0;
 }
 
-export type UserCounter = PublicCounter & { teamName: string | null };
-
 /** Team-owned counters are never personally owned, even by their creator. */
 function personallyOwnedCounter(userId: string) {
   return and(eq(countersTable.ownerId, userId), isNull(countersTable.teamId));
@@ -565,47 +560,6 @@ export async function searchCounters(
       asc(countersTable.id),
     )
     .limit(SEARCH_LIMIT);
-}
-
-/**
- * Get all counters the user owns personally, is a direct member of, or can access through a team.
- * Personally owned counters come first.
- */
-export async function getUserCounters(
-  userId: string,
-  limit?: number,
-  offset = 0,
-): Promise<{ items: UserCounter[]; total: number }> {
-  const whereClause = or(
-    personallyOwnedCounter(userId),
-    isNotNull(counterMembers.userId),
-    isNotNull(teamMembers.userId),
-  );
-
-  const itemsQuery = db
-    .select({ ...publicCounterColumns, teamName: teams.name })
-    .from(countersTable)
-    .leftJoin(counterMembers, directCounterMemberJoin(userId))
-    .leftJoin(teamMembers, counterTeamMemberJoin(userId))
-    .leftJoin(teams, eq(teams.id, countersTable.teamId))
-    .where(whereClause)
-    .orderBy(
-      sql`CASE WHEN ${countersTable.ownerId} = ${userId} AND ${countersTable.teamId} IS NULL THEN 0 ELSE 1 END`,
-      desc(countersTable.updatedAt),
-    )
-    .$dynamic();
-
-  const [items, [{ total }]] = await Promise.all([
-    limit !== undefined ? itemsQuery.limit(limit).offset(offset) : itemsQuery,
-    db
-      .select({ total: countFn() })
-      .from(countersTable)
-      .leftJoin(counterMembers, directCounterMemberJoin(userId))
-      .leftJoin(teamMembers, counterTeamMemberJoin(userId))
-      .where(whereClause),
-  ]);
-
-  return { items, total: Number(total) };
 }
 
 /**
@@ -880,151 +834,3 @@ export async function getOwnedCounterCount(userId: string): Promise<number> {
   return Number(row?.count ?? 0);
 }
 
-/**
- * Get only counters owned personally by a user (excludes team counters).
- */
-export async function getOwnedCounters(
-  userId: string,
-  limit?: number,
-  offset = 0,
-): Promise<{ items: PublicCounter[]; total: number }> {
-  const whereClause = personallyOwnedCounter(userId);
-
-  const [rows, [{ total }]] = await Promise.all([
-    db
-      .select(publicCounterColumns)
-      .from(countersTable)
-      .where(whereClause)
-      .orderBy(desc(countersTable.updatedAt))
-      .limit(limit ?? 1000)
-      .offset(offset),
-    db.select({ total: countFn() }).from(countersTable).where(whereClause),
-  ]);
-
-  return { items: rows, total: Number(total) };
-}
-
-export type SharedCounter = UserCounter & { memberRole: CounterMemberRole };
-
-/**
- * Get counters the user can access via direct membership or a team, excluding personally owned ones.
- * memberRole is the effective role (highest of direct and team-derived role).
- */
-export async function getSharedCounters(
-  userId: string,
-  limit?: number,
-  offset = 0,
-): Promise<{ items: SharedCounter[]; total: number }> {
-  const baseCondition = and(
-    or(isNotNull(counterMembers.userId), isNotNull(teamMembers.userId)),
-    or(
-      isNotNull(countersTable.teamId),
-      sql`${countersTable.ownerId} IS DISTINCT FROM ${userId}`,
-    ),
-  );
-
-  const [rows, [{ total }]] = await Promise.all([
-    db
-      .select({
-        ...publicCounterColumns,
-        teamName: teams.name,
-        directRole: counterMembers.role,
-        teamRole: teamMembers.role,
-      })
-      .from(countersTable)
-      .leftJoin(counterMembers, directCounterMemberJoin(userId))
-      .leftJoin(teamMembers, counterTeamMemberJoin(userId))
-      .leftJoin(teams, eq(teams.id, countersTable.teamId))
-      .where(baseCondition)
-      .orderBy(desc(countersTable.updatedAt))
-      .limit(limit ?? 1000)
-      .offset(offset),
-    db
-      .select({ total: countFn() })
-      .from(countersTable)
-      .leftJoin(counterMembers, directCounterMemberJoin(userId))
-      .leftJoin(teamMembers, counterTeamMemberJoin(userId))
-      .where(baseCondition),
-  ]);
-
-  const items = rows.map(({ directRole, teamRole, ...counter }) => ({
-    ...counter,
-    memberRole:
-      maxCounterRole(
-        directRole,
-        teamRole ? mapTeamRoleToCounterRole(teamRole) : null,
-      ) ?? "viewer",
-  }));
-
-  return { items, total: Number(total) };
-}
-
-export type UserActivity = {
-  id: number;
-  counterId: string;
-  counterTitle: string;
-  previousValue: number;
-  newValue: number;
-  changedBy: string | null;
-  changedByUsername: string | null;
-  changedAt: Date;
-  isOwnAction: boolean;
-};
-
-/**
- * Get recent counter activity for counters the user owns, is a member of,
- * or where the user performed the action.
- */
-export async function getUserRecentActivity(
-  userId: string,
-  limit = 5,
-): Promise<UserActivity[]> {
-  const rows = await db.execute<{
-    id: number;
-    counter_id: string;
-    counter_title: string;
-    previous_value: number;
-    new_value: number;
-    changed_by: string | null;
-    changed_by_username: string | null;
-    changed_at: Date;
-  }>(sql`
-    SELECT
-      h.id,
-      h.counter_id,
-      c.title AS counter_title,
-      h.previous_value,
-      h.new_value,
-      h.changed_by,
-      u.username AS changed_by_username,
-      h.changed_at
-    FROM counter_history h
-    INNER JOIN counters c ON c.id = h.counter_id
-    LEFT JOIN "user" u ON u.id = h.changed_by
-    WHERE
-      (c.owner_id = ${userId} AND c.team_id IS NULL)
-      OR h.changed_by = ${userId}
-      OR EXISTS (
-        SELECT 1 FROM counter_members cm
-        WHERE cm.counter_id = h.counter_id AND cm.user_id = ${userId}
-      )
-      OR EXISTS (
-        SELECT 1 FROM team_members tm
-        WHERE tm.team_id = c.team_id AND tm.user_id = ${userId}
-      )
-    ORDER BY h.changed_at DESC
-    LIMIT ${limit}
-  `);
-
-  return rows.map((r) => ({
-    id: r.id,
-    counterId: r.counter_id,
-    counterTitle: r.counter_title,
-    previousValue: r.previous_value,
-    newValue: r.new_value,
-    changedBy: r.changed_by,
-    changedByUsername: r.changed_by_username,
-    changedAt: new Date(r.changed_at),
-    isOwnAction: r.changed_by === userId,
-  }));
-}

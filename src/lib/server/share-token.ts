@@ -1,3 +1,5 @@
+import type { CounterMemberRole, DashboardMemberRole } from "$lib/db/schema";
+import { counterRoleRank, dashboardRoleRank } from "$lib/roles";
 import { tokensEqual } from "$lib/server/crypto";
 
 /**
@@ -14,4 +16,32 @@ export function hasValidShareToken(
     !!resource.shareToken &&
     tokensEqual(resource.shareToken, provided)
   );
+}
+
+type ShareAccess<Role> = {
+  canManage: boolean;
+  effectiveRole: Role | null;
+  isSaved: boolean;
+};
+
+/**
+ * Whether the page may hand out the private counter link including its token.
+ * The token lets anyone count, so view-only members must not receive it. People who
+ * saved the counter without having a role got in through that link already.
+ */
+export function canShareFullCounterLink(
+  access: ShareAccess<CounterMemberRole>,
+): boolean {
+  if (access.canManage) return true;
+  if (!access.effectiveRole) return access.isSaved;
+  return counterRoleRank(access.effectiveRole) >= counterRoleRank("incrementer");
+}
+
+/** Dashboard counterpart of `canShareFullCounterLink`; only viewers are view-only. */
+export function canShareFullDashboardLink(
+  access: ShareAccess<DashboardMemberRole>,
+): boolean {
+  if (access.canManage) return true;
+  if (!access.effectiveRole) return access.isSaved;
+  return dashboardRoleRank(access.effectiveRole) >= dashboardRoleRank("editor");
 }

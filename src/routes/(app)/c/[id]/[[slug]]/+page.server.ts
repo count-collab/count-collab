@@ -3,7 +3,6 @@ import { asc, count as countFn, desc, eq } from "drizzle-orm";
 import { slugify } from "$lib/counter";
 import { db } from "$lib/db";
 import { counterGoals, counterHistory, users } from "$lib/db/schema";
-import { isTeamRoleAtLeast } from "$lib/roles";
 import {
   canDeleteCounter,
   canEditCounter,
@@ -29,7 +28,10 @@ import { logger } from "$lib/server/logger";
 import { getCounterMembers } from "$lib/server/members";
 import { withoutShareToken } from "$lib/server/public-columns";
 import { checkCounterCooldown } from "$lib/server/ratelimit";
-import { hasValidShareToken } from "$lib/server/share-token";
+import {
+  canShareFullCounterLink,
+  hasValidShareToken,
+} from "$lib/server/share-token";
 import { getActingTeamRole } from "$lib/server/team-authorize";
 import { getTeam, listEditableTeams } from "$lib/server/teams";
 import { counterIdSchema } from "$lib/utils/validation";
@@ -124,11 +126,9 @@ export const load: PageServerLoad = async ({
   const canTransfer =
     !!userId &&
     (isOwner ||
+      // Moving out of a team needs its owner, as in checkTransfer
       (!!counter.teamId &&
-        isTeamRoleAtLeast(
-          await getActingTeamRole(userId, counter.teamId),
-          "admin",
-        )));
+        (await getActingTeamRole(userId, counter.teamId)) === "owner"));
   const transferTargets =
     userId && canTransfer
       ? (await listEditableTeams(userId)).filter((t) => t.id !== counter.teamId)
@@ -257,7 +257,15 @@ export const load: PageServerLoad = async ({
     userStats,
     counterStats,
     // Only expose the share token to users who can manage the counter
-    shareToken: canManage ? (counter.shareToken ?? null) : null,
+    memberRole: access?.effectiveRole ?? null,
+    // Link visitors already hold the token in their URL, so it is never echoed to them
+    shareToken: canShareFullCounterLink({
+      canManage,
+      effectiveRole: access?.effectiveRole ?? null,
+      isSaved: isFollowing,
+    })
+      ? (counter.shareToken ?? null)
+      : null,
     hasValidToken,
     autoDeleteInfo,
     title: `${counter.title} | Count Collab`,

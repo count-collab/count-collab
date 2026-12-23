@@ -2,11 +2,7 @@ import { and, count as countFn, eq } from "drizzle-orm";
 import { db } from "$lib/db";
 import {
   counterFollowers,
-  counters,
   dashboardFollowers,
-  dashboards,
-  type PublicCounter,
-  type PublicDashboard,
 } from "$lib/db/schema";
 import { logEvent } from "$lib/server/events";
 import { logger } from "$lib/server/logger";
@@ -110,29 +106,6 @@ export async function removeCounterFollowers(
   return removed.length;
 }
 
-export async function getFollowedCounters(
-  userId: string,
-): Promise<PublicCounter[]> {
-  const rows = await db
-    .select({
-      id: counters.id,
-      title: counters.title,
-      description: counters.description,
-      count: counters.count,
-      isPublic: counters.isPublic,
-      visibilityMode: counters.visibilityMode,
-      ownerId: counters.ownerId,
-      createdAt: counters.createdAt,
-      updatedAt: counters.updatedAt,
-    })
-    .from(counterFollowers)
-    .innerJoin(counters, eq(counterFollowers.counterId, counters.id))
-    .where(eq(counterFollowers.userId, userId))
-    .orderBy(counterFollowers.followedAt);
-
-  return rows as PublicCounter[];
-}
-
 // ── Dashboard Followers ─────────────────────────────────────────
 
 export async function followDashboard(
@@ -229,23 +202,3 @@ export async function removeDashboardFollowers(
   return removed.length;
 }
 
-export async function getFollowedDashboards(
-  userId: string,
-): Promise<PublicDashboard[]> {
-  const rows = await db
-    .select({
-      id: dashboards.id,
-      title: dashboards.title,
-      description: dashboards.description,
-      visibilityMode: dashboards.visibilityMode,
-      ownerId: dashboards.ownerId,
-      createdAt: dashboards.createdAt,
-      updatedAt: dashboards.updatedAt,
-    })
-    .from(dashboardFollowers)
-    .innerJoin(dashboards, eq(dashboardFollowers.dashboardId, dashboards.id))
-    .where(eq(dashboardFollowers.userId, userId))
-    .orderBy(dashboardFollowers.followedAt);
-
-  return rows as PublicDashboard[];
-}

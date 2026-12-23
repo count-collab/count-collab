@@ -93,14 +93,14 @@
     currentStep = step;
   }
 
-  function advance(delay = 300) {
+  function advance() {
     const from = currentStep;
     direction = "forward";
     setTimeout(() => {
       if (currentStep !== from) return;
       const next = steps[steps.indexOf(from) + 1];
       if (next) enterStep(next);
-    }, delay);
+    }, 300);
   }
 
   function selectType(type: CreationType) {
@@ -373,20 +373,12 @@
   </button>
 {/snippet}
 
-{#snippet stepFooter(canContinue: boolean)}
-  <div class="flex items-center justify-end gap-4">
-    {#if canStepBack}
+{#snippet stepFooter()}
+  {#if canStepBack}
+    <div class="flex items-center justify-end">
       {@render backButton()}
-    {/if}
-    <button
-      type="button"
-      onclick={() => advance(0)}
-      disabled={!canContinue}
-      class="inline-flex items-center justify-center rounded-lg bg-blue-600 px-6 py-2.5 text-white font-semibold hover:bg-blue-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
-    >
-      Continue
-    </button>
-  </div>
+    </div>
+  {/if}
 {/snippet}
 
 {#snippet guestCounterLimits()}
@@ -603,7 +595,7 @@
               </button>
             </div>
 
-            {@render stepFooter(creationType !== null)}
+            {@render stepFooter()}
           </div>
         {:else if currentStep === "owner"}
           <!-- Choose owner (only when the user can create for a team) -->
@@ -713,7 +705,7 @@
               </div>
             {/if}
 
-            {@render stepFooter(ownerKind === "me" || ownerTeamId !== "")}
+            {@render stepFooter()}
           </div>
         {:else if currentStep === "visibility"}
           <!-- Choose visibility -->
@@ -826,14 +818,14 @@
                 {:else}
                   <span
                     class="text-sm text-slate-600 dark:text-slate-400 text-center"
-                    >Only invited members can access</span
+                    >Only people you invite or share the link with</span
                   >
                 {/if}
               </button>
             </div>
 
             {@render guestCounterLimits()}
-            {@render stepFooter(visibility !== null)}
+            {@render stepFooter()}
           </div>
         {:else if currentStep === "mode"}
           <!-- Counter Mode (counter only) -->
@@ -917,7 +909,7 @@
               </button>
             </div>
 
-            {@render stepFooter(true)}
+            {@render stepFooter()}
           </div>
         {:else if currentStep === "details"}
           <!-- Name & submit -->

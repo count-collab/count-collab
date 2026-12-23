@@ -22,8 +22,9 @@ export const GET: RequestHandler = async ({ url }) => {
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>${origin}/</loc><lastmod>${buildInfo.buildTime}</lastmod></url>
   <url><loc>${origin}/home</loc><lastmod>${buildInfo.buildTime}</lastmod></url>
-  <url><loc>${origin}/counters</loc><lastmod>${buildInfo.buildTime}</lastmod></url>
-  <url><loc>${origin}/dashboards</loc><lastmod>${buildInfo.buildTime}</lastmod></url>
+  <url><loc>${origin}/browse</loc><lastmod>${buildInfo.buildTime}</lastmod></url>
+  <url><loc>${origin}/browse?type=counters</loc><lastmod>${buildInfo.buildTime}</lastmod></url>
+  <url><loc>${origin}/browse?type=dashboards</loc><lastmod>${buildInfo.buildTime}</lastmod></url>
   <url><loc>${origin}/features</loc><lastmod>${buildInfo.buildTime}</lastmod></url>
   <url><loc>${origin}/teams</loc><lastmod>${buildInfo.buildTime}</lastmod></url>
   <url><loc>${origin}/use-cases</loc><lastmod>${buildInfo.buildTime}</lastmod></url>

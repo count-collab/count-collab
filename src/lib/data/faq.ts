@@ -35,9 +35,9 @@ export const faqItems: FaqItem[] = [
       "Anyone holding a valid private counter share link can view and change the count without signing in, subject to the counter's direction and counting limits. The link does not grant permission to edit settings or manage members. Forwarding it gives the recipient the same viewing and counting access, so share it only with people you want to grant that access.",
   },
   {
-    question: "What happens if I regenerate a private counter link?",
+    question: "What happens if I reset a private counter link?",
     answer:
-      "Regenerating the link invalidates the old link and removes that counter's followers, revoking access based on the old link or a follow. Access granted separately through counter or team membership remains unchanged and still follows the member's role. Authorized managers can regenerate the link from the sharing controls.",
+      "Resetting the link invalidates the old link and removes the counter from the lists of people who saved it, ending access based on the old link or a save. Access granted separately through counter or team membership remains unchanged and still follows the member's role. People who manage the counter can reset the link under People with access.",
   },
   {
     question: "How much activity history can I see?",

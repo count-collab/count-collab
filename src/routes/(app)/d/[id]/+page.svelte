@@ -4,22 +4,24 @@
 import { browser } from "$app/environment";
   import { goto, invalidate } from "$app/navigation";
   import AddCounterOverlay from "$lib/components/AddCounterOverlay.svelte";
+  import CounterTile from "$lib/components/CounterTile.svelte";
   import DashboardSettingsOverlay from "$lib/components/DashboardSettingsOverlay.svelte";
+  import LeaveModal from "$lib/components/LeaveModal.svelte";
   import MetaTags from "$lib/components/MetaTags.svelte";
   import Modal from "$lib/components/Modal.svelte";
-  import RollingNumber from "$lib/components/RollingNumber.svelte";
+  import MoveDialog from "$lib/components/MoveDialog.svelte";
+  import ResourceHeader from "$lib/components/ResourceHeader.svelte";
+  import ShareSheet from "$lib/components/ShareSheet.svelte";
   import SharingOverlay from "$lib/components/SharingOverlay.svelte";
-  import { counterUrl } from "$lib/counter";
   import type { DashboardVisibilityMode } from "$lib/db/schema";
-  import { onCounterUpdated } from "$lib/stores/counters";
   import {
     onDashboardItemAdded,
     onDashboardItemRemoved,
     onDashboardUpdated,
   } from "$lib/stores/dashboards";
-  import { rateLimit } from "$lib/stores/ratelimit";
   import { subscribeRoom } from "$lib/stores/socket";
-  import { resolveRoomToken } from "$lib/utils/socket-rooms";
+  import { refreshLive } from "$lib/utils/live-refresh";
+  import { resolveShareToken } from "$lib/utils/socket-rooms";
   import type { PageData } from "./$types";
 
   const { data }: { data: PageData } = $props();
@@ -31,7 +33,7 @@ import { browser } from "$app/environment";
   const visibilityDescriptions: Record<DashboardVisibilityMode, string> = {
     public: "Anyone with the link can view.",
     private:
-      "Only invited members or people with the private link can access it.",
+      "Only people you invite or share the link with.",
   };
   const visibilityBadgeClasses: Record<DashboardVisibilityMode, string> = {
     public:
@@ -62,10 +64,7 @@ import { browser } from "$app/environment";
     return [...byId.values()];
   });
 
-  // Optimistic counts per counter
-  let optimisticCounts = $state<Record<string, number>>({});
   let errorMessage = $state<string | null>(null);
-  let incrementingCounters = $state<Record<string, boolean>>({});
 
   // Edit overlay state
   let showEditModal = $state(false);
@@ -75,7 +74,30 @@ import { browser } from "$app/environment";
   let isDeleting = $state(false);
 
   // Share modal state
-  let showShareModal = $state(false);
+  let showShareSheet = $state(false);
+  let showPeopleOverlay = $state(false);
+  let showLeaveModal = $state(false);
+  let showMoveDialog = $state(false);
+
+  const canLeave = $derived(data.isDirectMember && !data.canManage);
+  const shareToken = $derived(
+    browser ? resolveShareToken(data, window.location.href) : data.shareToken,
+  );
+  const isFullLink = $derived(visibilityMode !== "private" || !!shareToken);
+  const shareRole = $derived(
+    data.isOwner
+      ? "owner"
+      : (data.memberRole ?? (data.session?.user ? "user" : "guest")),
+  );
+
+  async function handleLeft() {
+    // A private page is no longer accessible without the role
+    if (visibilityMode === "private" && !data.hasValidToken && !data.teamRole) {
+      await goto("/home");
+      return;
+    }
+    await invalidate(`dashboard:${data.dashboard.id}`);
+  }
 
   // Actions dropdown state
   let showActionsMenu = $state(false);
@@ -235,77 +257,11 @@ import { browser } from "$app/environment";
     const base = browser
       ? `${window.location.origin}/d/${data.dashboard.id}`
       : `/d/${data.dashboard.id}`;
-    if (visibilityMode === "private" && data.shareToken) {
-      return `${base}?token=${data.shareToken}`;
+    if (visibilityMode === "private" && shareToken) {
+      return `${base}?token=${shareToken}`;
     }
     return base;
   });
-
-  function getDisplayCount(counterId: string, serverCount: number): number {
-    return optimisticCounts[counterId] ?? serverCount;
-  }
-
-  async function handleCounterChange(
-    counterId: string,
-    currentCount: number,
-    delta: number,
-  ) {
-    if (incrementingCounters[counterId]) return;
-
-    if ($rateLimit.isLimited) {
-      errorMessage = `Please wait ${$rateLimit.retryAfterSeconds}s before updating again.`;
-      return;
-    }
-
-    incrementingCounters[counterId] = true;
-    errorMessage = null;
-    optimisticCounts[counterId] = currentCount + delta;
-
-    try {
-      const fetchOptions: RequestInit = { method: "POST" };
-      if (delta !== 1) {
-        fetchOptions.headers = { "Content-Type": "application/json" };
-        fetchOptions.body = JSON.stringify({ amount: delta });
-      }
-
-      const response = await fetch(`/api/counters/${counterId}`, fetchOptions);
-
-      if (!response.ok) {
-        const body = await response.json();
-        optimisticCounts[counterId] = currentCount;
-
-        if (response.status === 429) {
-          const retryAfter = body.retryAfterSeconds ?? 5;
-          rateLimit.setLimit(`/api/counters/${counterId}`, retryAfter);
-          errorMessage = `Please wait ${retryAfter}s before updating again.`;
-          return;
-        }
-
-        errorMessage = body.error ?? "Failed to update counter.";
-        return;
-      }
-
-      const result: {
-        count: number;
-        updatedAt: string;
-        cooldownSeconds: number;
-      } = await response.json();
-      optimisticCounts[counterId] = result.count;
-      if (result.cooldownSeconds > 0) {
-        rateLimit.setLimit(
-          `/api/counters/${counterId}`,
-          result.cooldownSeconds,
-        );
-      }
-      await invalidate(`dashboard:${data.dashboard.id}`);
-      delete optimisticCounts[counterId];
-    } catch {
-      optimisticCounts[counterId] = currentCount;
-      errorMessage = "Network error. Please try again.";
-    } finally {
-      incrementingCounters[counterId] = false;
-    }
-  }
 
   async function handleDelete() {
     if (isDeleting) return;
@@ -405,35 +361,6 @@ import { browser } from "$app/environment";
     }
   }
 
-  // Real-time counter updates
-  $effect(() => {
-    if (!browser) return;
-
-    // Counter updates are delivered per counter room; the server skips ones this viewer cannot see
-    const leaveRooms = data.items.flatMap(
-      (i: { counter: { id: string } | null }) =>
-        i.counter ? [subscribeRoom("counter", i.counter.id)] : [],
-    );
-
-    const unsubscribe = onCounterUpdated((payload) => {
-      const hasCounter = data.items.some(
-        (i: { counter: { id: string } | null }) =>
-          i.counter?.id === payload.counterId,
-      );
-      if (!hasCounter) return;
-      if (incrementingCounters[payload.counterId]) return;
-
-      invalidate(`dashboard:${data.dashboard.id}`).then(() => {
-        delete optimisticCounts[payload.counterId];
-      });
-    });
-
-    return () => {
-      unsubscribe();
-      for (const leave of leaveRooms) leave();
-    };
-  });
-
   // Real-time dashboard updates
   $effect(() => {
     if (!browser) return;
@@ -441,20 +368,20 @@ import { browser } from "$app/environment";
     const leaveRoom = subscribeRoom(
       "dashboard",
       data.dashboard.id,
-      resolveRoomToken(data, window.location.href),
+      resolveShareToken(data, window.location.href),
     );
     const unsubs = [
       onDashboardUpdated((payload) => {
         if (payload.dashboardId !== data.dashboard.id) return;
-        invalidate(`dashboard:${data.dashboard.id}`);
+        refreshLive(`dashboard:${data.dashboard.id}`);
       }),
       onDashboardItemAdded((payload) => {
         if (payload.dashboardId !== data.dashboard.id) return;
-        invalidate(`dashboard:${data.dashboard.id}`);
+        refreshLive(`dashboard:${data.dashboard.id}`);
       }),
       onDashboardItemRemoved((payload) => {
         if (payload.dashboardId !== data.dashboard.id) return;
-        invalidate(`dashboard:${data.dashboard.id}`);
+        refreshLive(`dashboard:${data.dashboard.id}`);
       }),
     ];
 
@@ -464,11 +391,6 @@ import { browser } from "$app/environment";
     };
   });
 
-  $effect(() => {
-    if (!$rateLimit.isLimited && errorMessage) {
-      errorMessage = null;
-    }
-  });
 </script>
 
 <MetaTags
@@ -479,35 +401,37 @@ import { browser } from "$app/environment";
 
 <div class="flex flex-col min-h-[calc(100vh-8rem)]">
   <!-- Header -->
-  <header class="pb-6">
-    <div class="flex items-start justify-between gap-2">
-      <div class="min-w-0 flex-1">
-        <h1
-          class="text-xl font-bold text-slate-900 dark:text-slate-100 break-words"
-        >
-          {data.dashboard.title}
-        </h1>
-        {#if data.dashboard.description}
-          <p
-            class="text-sm text-slate-500 dark:text-slate-400 mt-0.5 break-words"
-          >
-            {data.dashboard.description}
-          </p>
-        {/if}
-      </div>
+  <ResourceHeader
+    title={data.dashboard.title}
+    description={data.dashboard.description}
+  >
+    {#snippet actions()}
+      <button
+        type="button"
+        onclick={() => (showShareSheet = true)}
+        class="shrink-0 text-sm rounded-lg transition inline-flex items-center justify-center gap-1.5 w-9 h-9 text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 sm:border sm:border-slate-300 sm:text-inherit sm:hover:bg-slate-50 dark:sm:border-slate-600 dark:sm:text-inherit dark:sm:hover:bg-slate-700"
+      >
+        <ion-icon
+          name="share-social-outline"
+          class="text-xl sm:text-base"
+          aria-hidden="true"
+        ></ion-icon>
+        <span class="max-sm:sr-only">Share</span>
+      </button>
 
       <!-- Desktop action buttons -->
-      <div class="hidden sm:flex gap-2 shrink-0 ml-4">
+      <div class="hidden sm:flex gap-2 shrink-0">
         {#if canFollow}
           {#if data.isFollowing}
             <button
               type="button"
               onclick={handleUnfollow}
               disabled={isProcessingFollow}
+              title="Remove from saved"
               class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg hover:bg-slate-50 transition inline-flex items-center gap-1.5 dark:border-slate-600 dark:hover:bg-slate-700 disabled:opacity-50"
             >
               <ion-icon name="bookmark" style="font-size: 16px;"></ion-icon>
-              Unfollow
+              Saved
             </button>
           {:else}
             <button
@@ -518,20 +442,9 @@ import { browser } from "$app/environment";
             >
               <ion-icon name="bookmark-outline" style="font-size: 16px;"
               ></ion-icon>
-              Follow
+              Save
             </button>
           {/if}
-        {/if}
-        {#if data.canManage || !!data.memberRole}
-          <button
-            type="button"
-            onclick={() => (showShareModal = true)}
-            class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg hover:bg-slate-50 transition inline-flex items-center gap-1.5 dark:border-slate-600 dark:hover:bg-slate-700"
-          >
-            <ion-icon name="share-social-outline" style="font-size: 16px;"
-            ></ion-icon>
-            Share
-          </button>
         {/if}
         {#if data.canEdit}
           <button
@@ -557,6 +470,27 @@ import { browser } from "$app/environment";
             Edit
           </button>
         {/if}
+        {#if data.canTransfer}
+          <button
+            type="button"
+            onclick={() => (showMoveDialog = true)}
+            class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg hover:bg-slate-50 transition inline-flex items-center gap-1.5 dark:border-slate-600 dark:hover:bg-slate-700"
+          >
+            <ion-icon name="swap-horizontal-outline" style="font-size: 16px;"
+            ></ion-icon>
+            Move
+          </button>
+        {/if}
+        {#if canLeave}
+          <button
+            type="button"
+            onclick={() => (showLeaveModal = true)}
+            class="px-3 py-1.5 text-sm border border-red-300 text-red-600 rounded-lg hover:bg-red-50 transition inline-flex items-center gap-1.5 dark:border-red-600 dark:text-red-400 dark:hover:bg-red-900/20"
+          >
+            <ion-icon name="exit-outline" style="font-size: 16px;"></ion-icon>
+            Leave
+          </button>
+        {/if}
         {#if data.canDelete}
           <button
             type="button"
@@ -570,7 +504,7 @@ import { browser } from "$app/environment";
       </div>
 
       <!-- Mobile actions dropdown -->
-      {#if data.canManage || !!data.memberRole || data.canEdit || data.canDelete || canFollow}
+      {#if data.canEdit || data.canDelete || data.canTransfer || canLeave || canFollow}
         <div class="relative sm:hidden shrink-0">
           <button
             type="button"
@@ -604,7 +538,7 @@ import { browser } from "$app/environment";
                   >
                     <ion-icon name="bookmark" style="font-size: 16px;"
                     ></ion-icon>
-                    Unfollow
+                    Remove from saved
                   </button>
                 {:else}
                   <button
@@ -618,23 +552,9 @@ import { browser } from "$app/environment";
                   >
                     <ion-icon name="bookmark-outline" style="font-size: 16px;"
                     ></ion-icon>
-                    Follow
+                    Save
                   </button>
                 {/if}
-              {/if}
-              {#if data.canManage || !!data.memberRole}
-                <button
-                  type="button"
-                  onclick={() => {
-                    showActionsMenu = false;
-                    showShareModal = true;
-                  }}
-                  class="w-full flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-700"
-                >
-                  <ion-icon name="share-social-outline" style="font-size: 16px;"
-                  ></ion-icon>
-                  Share
-                </button>
               {/if}
               {#if data.canEdit}
                 <button
@@ -678,6 +598,36 @@ import { browser } from "$app/environment";
                   Edit
                 </button>
               {/if}
+              {#if data.canTransfer}
+                <button
+                  type="button"
+                  onclick={() => {
+                    showActionsMenu = false;
+                    showMoveDialog = true;
+                  }}
+                  class="w-full flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-700"
+                >
+                  <ion-icon
+                    name="swap-horizontal-outline"
+                    style="font-size: 16px;"
+                  ></ion-icon>
+                  {data.team ? "Move" : "Move to team"}
+                </button>
+              {/if}
+              {#if canLeave}
+                <button
+                  type="button"
+                  onclick={() => {
+                    showActionsMenu = false;
+                    showLeaveModal = true;
+                  }}
+                  class="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20"
+                >
+                  <ion-icon name="exit-outline" style="font-size: 16px;"
+                  ></ion-icon>
+                  Leave
+                </button>
+              {/if}
               {#if data.canDelete}
                 <button
                   type="button"
@@ -696,10 +646,9 @@ import { browser } from "$app/environment";
           {/if}
         </div>
       {/if}
-    </div>
+    {/snippet}
 
-    <!-- Tags row -->
-    <div class="flex flex-wrap items-center gap-2 mt-2">
+    {#snippet details()}
       <span
         class="text-xs px-2 py-0.5 rounded-full {visibilityBadgeClasses[
           visibilityMode
@@ -718,16 +667,16 @@ import { browser } from "$app/environment";
         <span
           class="text-xs px-2 py-0.5 rounded-full bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400"
         >
-          Followed
+          Saved
         </span>
       {/if}
       {#if data.followerCount > 0}
         <span
           class="text-xs text-slate-400 dark:text-slate-500 inline-flex items-center gap-1"
         >
-          <ion-icon name="people-outline" style="font-size: 14px;"></ion-icon>
-          {data.followerCount}
-          {data.followerCount === 1 ? "follower" : "followers"}
+          <ion-icon name="bookmark-outline" style="font-size: 14px;"></ion-icon>
+          Saved by {data.followerCount}
+          {data.followerCount === 1 ? "person" : "people"}
         </span>
       {/if}
       {#if data.team}
@@ -759,8 +708,8 @@ import { browser } from "$app/environment";
         {new Date(data.dashboard.createdAt).toLocaleDateString()}
         · Updated {new Date(data.dashboard.updatedAt).toLocaleString()}
       </span>
-    </div>
-  </header>
+    {/snippet}
+  </ResourceHeader>
 
   <!-- Error message -->
   {#if errorMessage}
@@ -782,9 +731,6 @@ import { browser } from "$app/environment";
       }}
     >
       {#each data.items as { item, counter, canIncrement } (item.id)}
-        {@const displayCount = counter
-          ? getDisplayCount(counter.id, counter.count)
-          : 0}
         <div
           draggable={editMode ? "true" : undefined}
           role={editMode ? "button" : undefined}
@@ -844,119 +790,63 @@ import { browser } from "$app/environment";
           }}
         >
           {#if counter}
-            <div
-              class="group relative flex flex-col h-full overflow-hidden rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm p-5 shadow-sm ring-1 ring-transparent transition-all duration-200 hover:border-blue-300 dark:hover:border-blue-500 hover:shadow-lg hover:ring-blue-100 dark:hover:ring-blue-900 hover:-translate-y-0.5"
+            <CounterTile
+              {counter}
+              canCount={canIncrement}
+              source="dashboard"
+              large
+              inactive={editMode}
             >
-              <!-- Counter title -->
-              <a
-                href={counterUrl(counter.id, counter.title)}
-                draggable={editMode ? "false" : undefined}
-                class="relative font-semibold text-slate-900 dark:text-slate-100 truncate hover:text-blue-600 dark:hover:text-blue-400 transition-colors {editMode
-                  ? 'pointer-events-none'
-                  : ''}"
-                title={counter.title}
-              >
-                {counter.title}
-              </a>
-
-              <!-- Counter description -->
-              {#if counter.description}
-                <span
-                  class="relative text-sm text-slate-500 dark:text-slate-400 mt-0.5 truncate"
-                >
-                  {counter.description}
-                </span>
-              {/if}
-
-              <!-- Count display -->
-              <div class="flex items-baseline mt-3">
-                <span
-                  class="text-4xl sm:text-5xl font-extrabold tabular-nums text-blue-600 dark:text-blue-400 leading-none"
-                >
-                  <RollingNumber value={displayCount} />
-                </span>
-              </div>
-
-              <!-- Action buttons (right side, visible on hover) -->
-              {#if !editMode && canIncrement}
-                <div
-                  class="absolute right-3 top-0 bottom-0 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-all duration-150"
-                >
-                  {#if counter.counterMode === "decrement_only" || counter.counterMode === "both"}
+              {#snippet details()}
+                {#if counter.description}
+                  <p
+                    class="truncate text-sm text-slate-500 dark:text-slate-400"
+                  >
+                    {counter.description}
+                  </p>
+                {/if}
+              {/snippet}
+              {#snippet controls()}
+                {#if editMode}
+                  <div class="flex items-center gap-2 mt-auto pt-3 justify-end">
+                    <select
+                      aria-label="Size of {counter.title}"
+                      value="{item.sizeColumns}x{item.sizeRows}"
+                      onchange={(e) => {
+                        e.stopPropagation();
+                        const val = (e.currentTarget as HTMLSelectElement).value;
+                        const [cols, rows] = val.split("x").map(Number);
+                        handleResize(item.id, cols, rows);
+                      }}
+                      onclick={(e) => e.stopPropagation()}
+                      class="h-7 rounded-md border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-xs text-slate-600 dark:text-slate-300 px-1.5 focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer"
+                    >
+                      {#each sizeOptions as opt (opt.label)}
+                        <option
+                          value="{opt.cols}x{opt.rows}"
+                          selected={item.sizeColumns === opt.cols &&
+                            item.sizeRows === opt.rows}
+                        >
+                          {opt.label}
+                        </option>
+                      {/each}
+                    </select>
                     <button
                       type="button"
-                      onclick={() =>
-                        handleCounterChange(counter.id, displayCount, -1)}
-                      disabled={incrementingCounters[counter.id] ||
-                        $rateLimit.isLimited}
-                      aria-label="Decrement {counter.title}"
-                      class="w-12 h-12 flex items-center justify-center text-slate-300 hover:text-red-500 dark:text-slate-600 dark:hover:text-red-400 hover:drop-shadow-md disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                      onclick={(e) => {
+                        e.stopPropagation();
+                        handleRemoveItem(item.id);
+                      }}
+                      aria-label="Remove {counter.title} from dashboard"
+                      class="inline-flex items-center justify-center w-7 h-7 rounded-md border border-slate-200 dark:border-slate-600 transition bg-white dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-red-100 hover:text-red-600 dark:hover:bg-red-900/30 dark:hover:text-red-400"
                     >
-                      <ion-icon
-                        name="remove-circle-outline"
-                        style="font-size: 40px;"
+                      <ion-icon name="trash-outline" style="font-size: 14px;"
                       ></ion-icon>
                     </button>
-                  {/if}
-                  {#if counter.counterMode === "increment_only" || counter.counterMode === "both"}
-                    <button
-                      type="button"
-                      onclick={() =>
-                        handleCounterChange(counter.id, displayCount, 1)}
-                      disabled={incrementingCounters[counter.id] ||
-                        $rateLimit.isLimited}
-                      aria-label="Increment {counter.title}"
-                      class="w-12 h-12 flex items-center justify-center text-slate-300 hover:text-blue-500 dark:text-slate-600 dark:hover:text-blue-400 hover:drop-shadow-md disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                    >
-                      <ion-icon
-                        name="add-circle-outline"
-                        style="font-size: 40px;"
-                      ></ion-icon>
-                    </button>
-                  {/if}
-                </div>
-              {/if}
-
-              <!-- Edit mode: resize + delete controls -->
-              {#if editMode}
-                <div class="flex items-center gap-2 mt-auto pt-3 justify-end">
-                  <select
-                    aria-label="Size of {counter.title}"
-                    value="{item.sizeColumns}x{item.sizeRows}"
-                    onchange={(e) => {
-                      e.stopPropagation();
-                      const val = (e.currentTarget as HTMLSelectElement).value;
-                      const [cols, rows] = val.split("x").map(Number);
-                      handleResize(item.id, cols, rows);
-                    }}
-                    onclick={(e) => e.stopPropagation()}
-                    class="h-7 rounded-md border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-xs text-slate-600 dark:text-slate-300 px-1.5 focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer"
-                  >
-                    {#each sizeOptions as opt (opt.label)}
-                      <option
-                        value="{opt.cols}x{opt.rows}"
-                        selected={item.sizeColumns === opt.cols &&
-                          item.sizeRows === opt.rows}
-                      >
-                        {opt.label}
-                      </option>
-                    {/each}
-                  </select>
-                  <button
-                    type="button"
-                    onclick={(e) => {
-                      e.stopPropagation();
-                      handleRemoveItem(item.id);
-                    }}
-                    aria-label="Remove {counter.title} from dashboard"
-                    class="inline-flex items-center justify-center w-7 h-7 rounded-md border border-slate-200 dark:border-slate-600 transition bg-white dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-red-100 hover:text-red-600 dark:hover:bg-red-900/30 dark:hover:text-red-400"
-                  >
-                    <ion-icon name="trash-outline" style="font-size: 14px;"
-                    ></ion-icon>
-                  </button>
-                </div>
-              {/if}
-            </div>
+                  </div>
+                {/if}
+              {/snippet}
+            </CounterTile>
           {:else}
             <!-- Inaccessible counter placeholder -->
             <div
@@ -1068,33 +958,63 @@ import { browser } from "$app/environment";
   {/if}
 </div>
 
-<!-- Share Overlay -->
-<SharingOverlay
-  bind:open={showShareModal}
+<ShareSheet
+  bind:open={showShareSheet}
   type="dashboard"
-  entityId={data.dashboard.id}
   entityTitle={data.dashboard.title}
   {shareUrl}
-  shareToken={data.shareToken}
   {visibilityMode}
-  members={data.members}
-  invitations={data.invitations}
-  canManage={data.canManage}
-  isDirectMember={data.isDirectMember}
-  currentUserId={data.session?.user?.id ?? null}
-  team={data.team}
-  teamLinked={data.teamRole !== null}
-  onupdate={() => invalidate(`dashboard:${data.dashboard.id}`)}
+  {isFullLink}
+  role={shareRole}
+  onmanage={data.canManage ? () => (showPeopleOverlay = true) : undefined}
 />
+
+{#if data.canManage}
+  <SharingOverlay
+    bind:open={showPeopleOverlay}
+    type="dashboard"
+    entityId={data.dashboard.id}
+    {visibilityMode}
+    members={data.members}
+    invitations={data.invitations}
+    team={data.team}
+    teamLinked={data.teamRole !== null}
+    onmove={data.canTransfer && !data.team
+      ? () => {
+          showPeopleOverlay = false;
+          showMoveDialog = true;
+        }
+      : undefined}
+    onupdate={() => invalidate(`dashboard:${data.dashboard.id}`)}
+  />
+{/if}
+
+{#if data.canTransfer}
+  <MoveDialog
+    bind:open={showMoveDialog}
+    type="dashboard"
+    entityId={data.dashboard.id}
+    isPrivate={visibilityMode === "private"}
+    team={data.team}
+    targets={data.transferTargets}
+    {dashboardCounters}
+  />
+{/if}
+
+{#if canLeave && data.session?.user?.id}
+  <LeaveModal
+    bind:open={showLeaveModal}
+    type="dashboard"
+    entityId={data.dashboard.id}
+    userId={data.session.user.id}
+    onleft={handleLeft}
+  />
+{/if}
 
 <!-- Edit Overlay -->
 <DashboardSettingsOverlay
   bind:open={showEditModal}
   dashboard={data.dashboard}
-  canTransfer={data.canTransfer}
-  team={data.team}
-  transferTargets={data.transferTargets}
-  {dashboardCounters}
   onsave={() => invalidate(`dashboard:${data.dashboard.id}`)}
 />
 

@@ -39,8 +39,8 @@ export function roomForSubscription(
   }
 }
 
-/** Managers get the token in page data; other link holders only have it in the URL. */
-export function resolveRoomToken(
+/** People who may share get the token in page data; link visitors only have it in the URL. */
+export function resolveShareToken(
   data: { shareToken?: string | null; hasValidToken?: boolean },
   href: string,
 ): string | null {

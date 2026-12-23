@@ -167,7 +167,7 @@ describe("TeamSettingsOverlay", () => {
     expect(confirm.hasAttribute("disabled")).toBe(false);
 
     await fireEvent.click(confirm);
-    await vi.waitFor(() => expect(mockGoto).toHaveBeenCalledWith("/my/teams"));
+    await vi.waitFor(() => expect(mockGoto).toHaveBeenCalledWith("/home?tab=teams"));
     expect(lastRequest()).toEqual({
       url: "/api/teams/team-1",
       method: "DELETE",

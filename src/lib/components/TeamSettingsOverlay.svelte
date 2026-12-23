@@ -136,7 +136,7 @@
 
       showDeleteModal = false;
       open = false;
-      await goto("/my/teams");
+      await goto("/home?tab=teams");
     } catch {
       deleteError = "Network error. Please try again.";
     } finally {

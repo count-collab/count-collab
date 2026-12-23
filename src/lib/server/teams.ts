@@ -347,9 +347,13 @@ const editorOrHigherRoles = teamMemberRoles.filter((role) =>
  */
 export async function listEditableTeams(
   userId: string,
-): Promise<{ id: string; name: string }[]> {
+): Promise<{ id: string; name: string; role: TeamMemberRole }[]> {
   return db
-    .select({ id: teamsTable.id, name: teamsTable.name })
+    .select({
+      id: teamsTable.id,
+      name: teamsTable.name,
+      role: teamMembers.role,
+    })
     .from(teamMembers)
     .innerJoin(teamsTable, eq(teamMembers.teamId, teamsTable.id))
     .where(

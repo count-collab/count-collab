@@ -120,7 +120,18 @@ describe("/d/[id] load share token exposure", () => {
     expect(data.dashboard).not.toHaveProperty("shareToken");
   });
 
+  it("returns the token to editors", async () => {
+    mocks.getDashboardAccess.mockResolvedValue({ effectiveRole: "editor" });
+
+    const data = await callLoad("editor");
+
+    expect(data.shareToken).toBe(TOKEN);
+    expect(data.dashboard).not.toHaveProperty("shareToken");
+  });
+
   it("omits the token for a signed-in viewer", async () => {
+    mocks.getDashboardAccess.mockResolvedValue({ effectiveRole: "viewer" });
+
     const data = await callLoad("viewer");
 
     expect(data.shareToken).toBeNull();

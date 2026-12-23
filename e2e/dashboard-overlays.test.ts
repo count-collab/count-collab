@@ -67,7 +67,7 @@ async function seedTeam(): Promise<{ id: string; name: string }> {
 
 async function seedCounter(
   label: string,
-  values: { teamId?: string } = {},
+  values: Partial<typeof counters.$inferInsert> = {},
 ): Promise<{ id: string; title: string }> {
   const title = `E2E ${label} ${randomSuffix()}`;
   const [counter] = await db
@@ -286,4 +286,63 @@ test("Dashboard Settings: choosing 3 columns persists and drives the grid", asyn
   await expect(
     columns.getByRole("radio", { name: "5 columns" }),
   ).toHaveAttribute("aria-checked", "false");
+});
+
+test("Dashboard tiles: count directly on a phone and update live", async ({
+  browser,
+}) => {
+  const up = await seedCounter("Up", { count: 5 });
+  const both = await seedCounter("Both", { count: 5, counterMode: "both" });
+  const dashboardId = await seedDashboard([up.id, both.id]);
+  const page = await openDashboard(browser, dashboardId);
+  await page.setViewportSize({ width: 320, height: 640 });
+
+  const add = page.getByRole("button", { name: `Add one to ${up.title}` });
+  await expect(add).toBeInViewport({ ratio: 1 });
+  await expect(add).toHaveCSS("opacity", "1");
+  await add.click();
+  const upItem = page.locator(".dashboard-item").filter({ hasText: up.title });
+  await expect(upItem.getByLabel("6", { exact: true })).toBeVisible();
+
+  const bothItem = page
+    .locator(".dashboard-item")
+    .filter({ hasText: both.title });
+  await page
+    .getByRole("button", { name: `Subtract one from ${both.title}` })
+    .click();
+  await expect(bothItem.getByLabel("4", { exact: true })).toBeVisible();
+
+  // A change made elsewhere arrives without a reload
+  await page.waitForTimeout(500);
+  const response = await page
+    .context()
+    .request.post(`/api/counters/${both.id}`, { data: { amount: 10 } });
+  expect(response.ok()).toBe(true);
+  await expect(bothItem.getByLabel("14", { exact: true })).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320);
+});
+
+test("Dashboard tiles: arranging the layout replaces the count buttons", async ({
+  browser,
+}) => {
+  const counter = await seedCounter("Arrange");
+  const dashboardId = await seedDashboard([counter.id]);
+  const page = await openDashboard(browser, dashboardId);
+  const add = page.getByRole("button", { name: `Add one to ${counter.title}` });
+  await expect(add).toBeVisible();
+
+  await page.getByRole("button", { name: "Edit Layout" }).click();
+  await expect(add).toHaveCount(0);
+  await page.getByLabel(`Size of ${counter.title}`).selectOption("2x1");
+  await expect(page.locator(".dashboard-item")).toHaveAttribute(
+    "style",
+    /--col-span: 2/,
+  );
+
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await expect(add).toBeVisible();
+  await page.getByRole("link", { name: counter.title }).click();
+  await expect(page).toHaveURL(new RegExp(`/c/${counter.id}`));
 });

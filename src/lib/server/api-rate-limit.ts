@@ -106,7 +106,8 @@ export const THROTTLE_RULES: readonly ThrottleRule[] = [
   {
     name: "transfer",
     methods: ["POST"],
-    pattern: /^\/api\/(?:counters|dashboards)\/[^/]+\/transfer$/,
+    pattern:
+      /^\/api\/(?:(?:counters|dashboards)\/[^/]+\/transfer|teams\/[^/]+\/resources)$/,
     ip: perMinute(20),
     user: perMinute(10),
   },

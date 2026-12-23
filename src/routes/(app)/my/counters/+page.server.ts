@@ -1,32 +1,13 @@
 import { redirect } from "@sveltejs/kit";
-import { getOwnedCounters, getSharedCounters } from "$lib/server/counters";
-import { getFollowedCounters } from "$lib/server/followers";
+import { collectionHref } from "$lib/collection";
 import type { PageServerLoad } from "./$types";
 
-const PER_PAGE = 16;
-
-export const load: PageServerLoad = async ({ locals, url }) => {
+export const load: PageServerLoad = async ({ locals }) => {
+  const target = collectionHref("counters");
   const session = await locals.auth();
-
-  if (!session?.user?.id) {
-    throw redirect(303, "/login");
+  if (!session?.user) {
+    redirect(303, `/login?redirectTo=${encodeURIComponent(target)}`);
   }
 
-  const userId = session.user.id;
-  const page = Math.max(1, Number(url.searchParams.get("page")) || 1);
-  const offset = (page - 1) * PER_PAGE;
-
-  const [ownedCounters, sharedCounters, followedCounters] = await Promise.all([
-    getOwnedCounters(userId, PER_PAGE, offset),
-    getSharedCounters(userId),
-    getFollowedCounters(userId),
-  ]);
-
-  return {
-    ownedCounters,
-    sharedCounters,
-    followedCounters,
-    page,
-    totalPages: Math.max(1, Math.ceil(ownedCounters.total / PER_PAGE)),
-  };
+  redirect(307, target);
 };

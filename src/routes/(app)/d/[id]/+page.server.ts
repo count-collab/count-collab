@@ -2,7 +2,6 @@ import { error } from "@sveltejs/kit";
 import { eq } from "drizzle-orm";
 import { db } from "$lib/db";
 import { users } from "$lib/db/schema";
-import { isTeamRoleAtLeast } from "$lib/roles";
 import {
   canIncrementCounter,
   canIncrementPrivateCounter,
@@ -26,7 +25,10 @@ import {
 } from "$lib/server/followers";
 import { logger } from "$lib/server/logger";
 import { withoutShareToken } from "$lib/server/public-columns";
-import { hasValidShareToken } from "$lib/server/share-token";
+import {
+  canShareFullDashboardLink,
+  hasValidShareToken,
+} from "$lib/server/share-token";
 import { getActingTeamRole } from "$lib/server/team-authorize";
 import { getTeam, listEditableTeams } from "$lib/server/teams";
 import { dashboardIdSchema } from "$lib/utils/validation";
@@ -130,11 +132,9 @@ export const load: PageServerLoad = async ({
   const canTransfer =
     !!userId &&
     (isOwner ||
+      // Moving out of a team needs its owner, as in checkTransfer
       (!!dashboard.teamId &&
-        isTeamRoleAtLeast(
-          await getActingTeamRole(userId, dashboard.teamId),
-          "admin",
-        )));
+        (await getActingTeamRole(userId, dashboard.teamId)) === "owner"));
   const transferTargets =
     userId && canTransfer
       ? (await listEditableTeams(userId)).filter(
@@ -178,7 +178,14 @@ export const load: PageServerLoad = async ({
     canDelete,
     canManage,
     isOwner,
-    shareToken: canManage ? (dashboard.shareToken ?? null) : null,
+    // Link visitors already hold the token in their URL, so it is never echoed to them
+    shareToken: canShareFullDashboardLink({
+      canManage,
+      effectiveRole: memberRole,
+      isSaved: isFollowing,
+    })
+      ? (dashboard.shareToken ?? null)
+      : null,
     members,
     invitations,
     memberRole,
