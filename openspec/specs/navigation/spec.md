@@ -75,3 +75,10 @@ The system SHALL permanently redirect `/counters` and `/dashboards` to Browse wi
 #### Scenario: Old search link
 - **WHEN** a visitor opens `/counters?q=coffee&sort=newest`
 - **THEN** Browse opens with counters matching "coffee", newest first
+
+### Requirement: Live updates do not interrupt navigation
+The system SHALL finish a navigation the user started before refreshing data because of a live update.
+
+#### Scenario: Someone counts while a page is opening
+- **WHEN** a user chooses a link and a live update arrives before the next page has loaded
+- **THEN** the next page still opens

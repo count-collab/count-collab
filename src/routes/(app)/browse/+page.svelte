@@ -1,7 +1,6 @@
 <script lang="ts">
-  import { untrack } from "svelte";
   import { browser } from "$app/environment";
-  import { goto, invalidate } from "$app/navigation";
+  import { goto } from "$app/navigation";
   import {
     BROWSE_TYPES,
     type BrowseType,
@@ -18,6 +17,7 @@
     onDashboardUpdated,
   } from "$lib/stores/dashboards";
   import { subscribeRoom } from "$lib/stores/socket";
+  import { refreshLive } from "$lib/utils/live-refresh";
   import type { PageData } from "./$types";
 
   const { data }: { data: PageData } = $props();
@@ -36,9 +36,14 @@
   let search = $state("");
   const query = $derived(search.trim());
 
+  // The query this field already asked for. Its results must not overwrite newer typing.
+  let requested: string | null = null;
+
   $effect(() => {
     const loaded = data.query;
-    if (untrack(() => search.trim()) !== loaded) search = loaded;
+    if (loaded === requested) return;
+    requested = loaded;
+    search = loaded;
   });
 
   $effect(() => {
@@ -46,6 +51,7 @@
     if (!browser || next === data.query) return;
 
     const timeoutId = setTimeout(() => {
+      requested = next;
       goto(browseHref({ type: data.type, sort: data.sort, query: next }), {
         replaceState: true,
         noScroll: true,
@@ -60,10 +66,10 @@
 
     const leaveFeed = subscribeRoom("feed");
     const refreshCounters = () => {
-      invalidate("counters:list");
+      refreshLive("counters:list");
     };
     const refreshDashboards = () => {
-      invalidate("dashboards:list");
+      refreshLive("dashboards:list");
     };
     const unsubscribers = [
       onCounterUpdated(refreshCounters),

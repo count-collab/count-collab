@@ -19,6 +19,7 @@ import { browser } from "$app/environment";
     onDashboardUpdated,
   } from "$lib/stores/dashboards";
   import { subscribeRoom } from "$lib/stores/socket";
+  import { refreshLive } from "$lib/utils/live-refresh";
   import { resolveShareToken } from "$lib/utils/socket-rooms";
   import type { PageData } from "./$types";
 
@@ -370,15 +371,15 @@ import { browser } from "$app/environment";
     const unsubs = [
       onDashboardUpdated((payload) => {
         if (payload.dashboardId !== data.dashboard.id) return;
-        invalidate(`dashboard:${data.dashboard.id}`);
+        refreshLive(`dashboard:${data.dashboard.id}`);
       }),
       onDashboardItemAdded((payload) => {
         if (payload.dashboardId !== data.dashboard.id) return;
-        invalidate(`dashboard:${data.dashboard.id}`);
+        refreshLive(`dashboard:${data.dashboard.id}`);
       }),
       onDashboardItemRemoved((payload) => {
         if (payload.dashboardId !== data.dashboard.id) return;
-        invalidate(`dashboard:${data.dashboard.id}`);
+        refreshLive(`dashboard:${data.dashboard.id}`);
       }),
     ];
 

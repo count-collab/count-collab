@@ -26,6 +26,7 @@ import { untrack } from "svelte";
   import { onCounterUpdated } from "$lib/stores/counters";
   import { rateLimit } from "$lib/stores/ratelimit";
   import { subscribeRoom } from "$lib/stores/socket";
+  import { refreshLive } from "$lib/utils/live-refresh";
   import { resolveShareToken } from "$lib/utils/socket-rooms";
   import type { PageData } from "./$types";
 
@@ -250,7 +251,7 @@ import { untrack } from "svelte";
         cooldownDuration = result.cooldownSeconds;
         rateLimit.setLimit(`/c/${data.counter.id}`, result.cooldownSeconds);
       }
-      await invalidate(`counter:${data.counter.id}`);
+      await refreshLive(`counter:${data.counter.id}`);
       optimisticCount = null;
       optimisticUpdatedAt = null;
     } catch {
@@ -347,7 +348,7 @@ import { untrack } from "svelte";
 
       fireworkTrigger++;
       addFloatingUsername(payload.username, payload.amount);
-      invalidate(`counter:${data.counter.id}`).then(() => {
+      refreshLive(`counter:${data.counter.id}`).then(() => {
         optimisticCount = null;
         optimisticUpdatedAt = null;
       });

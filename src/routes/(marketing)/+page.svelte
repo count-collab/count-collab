@@ -1,6 +1,5 @@
 <script lang="ts">
   import { browser } from "$app/environment";
-  import { invalidate } from "$app/navigation";
   import FaqAccordion from "$lib/components/FaqAccordion.svelte";
   import LandingCountingStory from "$lib/components/LandingCountingStory.svelte";
   import MetaTags from "$lib/components/MetaTags.svelte";
@@ -13,6 +12,7 @@
     onStatsUpdated,
   } from "$lib/stores/counters";
   import { subscribeRoom } from "$lib/stores/socket";
+  import { refreshLive } from "$lib/utils/live-refresh";
   import type { PageData } from "./$types";
 
   const { data }: { data: PageData } = $props();
@@ -60,11 +60,11 @@
 
     const leaveFeed = subscribeRoom("feed");
     const unsubUpdate = onCounterUpdated(() => {
-      invalidate("marketing:homepage-stats");
+      refreshLive("marketing:homepage-stats");
     });
 
     const unsubCreated = onCounterCreated(() => {
-      invalidate("marketing:homepage-stats");
+      refreshLive("marketing:homepage-stats");
     });
     const unsubStats = onStatsUpdated(() => {
       liveActions += 1;

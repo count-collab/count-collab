@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { afterNavigate, goto, invalidateAll } from "$app/navigation";
+  import { afterNavigate, goto } from "$app/navigation";
   import { page } from "$app/state";
   import BottomBar from "$lib/components/nav/BottomBar.svelte";
   import CreateSheet from "$lib/components/nav/CreateSheet.svelte";
@@ -21,6 +21,7 @@
     onTeamMembershipChanged,
     type TeamMembershipChangedPayload,
   } from "$lib/stores/teams";
+  import { refreshLive } from "$lib/utils/live-refresh";
 
   const { children, data } = $props();
   const session = $derived(data.session);
@@ -35,7 +36,7 @@
 
   function handleInvitationChange(payload: InvitationPayload) {
     if (payload.userId === session?.user?.id) {
-      invalidateAll();
+      refreshLive();
     }
   }
 
@@ -47,7 +48,7 @@
 
     // Changes to other members arrive through the team room we joined on this page
     if (payload.userId !== session?.user?.id) {
-      if (onTeamPage) invalidateAll();
+      if (onTeamPage) refreshLive();
       return;
     }
 
@@ -64,7 +65,7 @@
       return;
     }
 
-    invalidateAll();
+    refreshLive();
   }
 
   $effect(() => {
@@ -75,7 +76,7 @@
     const unsubCreated = onInvitationCreated((payload) => {
       if (payload.userId === userId) {
         addInvitationToast(payload);
-        invalidateAll();
+        refreshLive();
       }
     });
     const unsubUpdated = onInvitationUpdated(handleInvitationChange);

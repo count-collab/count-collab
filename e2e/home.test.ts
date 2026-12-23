@@ -181,7 +181,7 @@ test.describe("collection", () => {
       .insert(teamMembers)
       .values({ teamId, userId: anna.id, role: "owner" });
     await open(page, "/home");
-    await expect(item(page, "Kept public").getByLabel("0")).toBeVisible();
+    await expect(item(page, "Kept private").getByLabel("0")).toBeVisible();
     // Room subscriptions need a moment after hydration
     await page.waitForTimeout(1000);
 
@@ -190,13 +190,11 @@ test.describe("collection", () => {
       `/api/counters/${teamCounter}`,
     );
     expect(byTeamMember.ok()).toBe(true);
-    // Public counting has a short cooldown per network, which parallel tests share
-    await expect(async () => {
-      const response = await annaContext.request.post(
-        `/api/counters/${counterIds[2]}`,
-      );
-      expect(response.ok()).toBe(true);
-    }).toPass({ timeout: 20_000, intervals: [1000] });
+    // Private, because public counting shares one cooldown with parallel tests
+    const bySavedOwner = await annaContext.request.post(
+      `/api/counters/${counterIds[3]}`,
+    );
+    expect(bySavedOwner.ok()).toBe(true);
 
     await expect(
       page
@@ -205,7 +203,7 @@ test.describe("collection", () => {
         .getByLabel("1", { exact: true }),
     ).toBeVisible();
     await expect(
-      item(page, "Kept public").getByLabel("1", { exact: true }),
+      item(page, "Kept private").getByLabel("1", { exact: true }),
     ).toBeVisible();
 
     const created = await page.context().request.post("/api/counters", {

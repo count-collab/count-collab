@@ -1,6 +1,5 @@
 <script lang="ts">
   import { browser } from "$app/environment";
-  import { invalidate } from "$app/navigation";
   import CounterCard from "$lib/components/CounterCard.svelte";
   import RollingNumber from "$lib/components/RollingNumber.svelte";
   import type { PublicCounter } from "$lib/db/schema";
@@ -10,6 +9,7 @@
     onStatsUpdated,
   } from "$lib/stores/counters";
   import { subscribeRoom } from "$lib/stores/socket";
+  import { refreshLive } from "$lib/utils/live-refresh";
 
   type VisitorData = {
     popularCounters: PublicCounter[];
@@ -48,11 +48,11 @@
 
     const leaveFeed = subscribeRoom("feed");
     const unsubUpdate = onCounterUpdated(() => {
-      invalidate("counters:list");
+      refreshLive("counters:list");
     });
 
     const unsubCreated = onCounterCreated(() => {
-      invalidate("counters:list");
+      refreshLive("counters:list");
     });
     const unsubStats = onStatsUpdated(() => {
       liveActions += 1;

@@ -1,6 +1,5 @@
 <script lang="ts">
   import { browser } from "$app/environment";
-  import { invalidate } from "$app/navigation";
   import { browseHref } from "$lib/browse";
   import {
     COLLECTION_TABS,
@@ -17,6 +16,7 @@
   import type { UserTeam } from "$lib/server/teams";
   import { onCounterCreated } from "$lib/stores/counters";
   import { onDashboardCreated, onDashboardUpdated } from "$lib/stores/dashboards";
+  import { refreshLive } from "$lib/utils/live-refresh";
   import CounterItem from "./CounterItem.svelte";
   import DashboardItem from "./DashboardItem.svelte";
   import TeamList from "./TeamList.svelte";
@@ -73,7 +73,7 @@
     if (!browser) return;
 
     const refresh = () => {
-      invalidate("home:collection");
+      refreshLive("home:collection");
     };
     const unsubscribers = [
       onCounterCreated(refresh),
