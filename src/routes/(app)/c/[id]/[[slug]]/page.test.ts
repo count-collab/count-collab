@@ -303,11 +303,38 @@ describe("Counter detail page", () => {
     expect(screen.queryByRole("dialog", { name: "Share counter" })).toBeNull();
   });
 
+  it("keeps Edit, Move to team and Delete in the actions menu", async () => {
+    render(Page, {
+      props: {
+        data: makePageData({
+          canEdit: true,
+          canTransfer: true,
+          canDelete: true,
+        }) as never,
+      },
+    });
+    const items = ["Edit", "Move to team", "Delete"];
+    const trigger = screen.getByRole("button", { name: "Counter actions" });
+    for (const name of items) {
+      expect(screen.queryByRole("button", { name })).toBeNull();
+    }
+
+    await fireEvent.click(trigger);
+    for (const name of items) screen.getByRole("button", { name });
+
+    await fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+  });
+
   it("closes the delete confirmation modal when Escape is pressed", async () => {
     render(Page, {
       props: { data: makePageData({ canDelete: true }) as never },
     });
 
+    await fireEvent.click(
+      screen.getByRole("button", { name: "Counter actions" }),
+    );
     await fireEvent.click(screen.getByRole("button", { name: "Delete" }));
 
     expect(
@@ -468,13 +495,18 @@ describe("Counter detail page", () => {
         },
       });
 
-      await fireEvent.click(screen.getByRole("button", { name: "Move" }));
+      await fireEvent.click(
+        screen.getByRole("button", { name: "Counter actions" }),
+      );
+      await fireEvent.click(
+        screen.getByRole("button", { name: "Move to team" }),
+      );
 
       const dialog = screen.getByRole("dialog", { name: "Move to team" });
       expect(dialog.textContent).toContain("Beta");
     });
 
-    it("offers no move without permission", () => {
+    it("offers no move without permission", async () => {
       render(Page, {
         props: {
           data: makePageData({
@@ -486,7 +518,12 @@ describe("Counter detail page", () => {
         },
       });
 
-      expect(screen.queryByRole("button", { name: "Move" })).toBeNull();
+      await fireEvent.click(
+        screen.getByRole("button", { name: "Counter actions" }),
+      );
+      expect(
+        screen.queryByRole("button", { name: "Move to team" }),
+      ).toBeNull();
     });
   });
 });

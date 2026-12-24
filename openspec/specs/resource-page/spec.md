@@ -6,6 +6,13 @@ Keep counter and dashboard pages easy to read and use on small screens, whatever
 
 ## Requirements
 
+### Requirement: Owner actions are in a menu
+On every screen size, counter pages SHALL offer Edit, Move to team and Delete in a menu behind a three-dot button, to those allowed to use them. On screens narrower than 640 pixels, the menu SHALL also hold Save and Leave.
+
+#### Scenario: Owner opens a counter
+- **WHEN** the owner opens their counter on a large screen
+- **THEN** Share and the three-dot button are shown, and Edit, Move to team and Delete are in the menu
+
 ### Requirement: Long text leaves room for the content
 On screens narrower than 640 pixels, counter and dashboard pages SHALL show the title next to compact actions and the description below at full width. They SHALL shorten long titles to three lines and fade out long descriptions beneath a "Show more" button. "Show more" SHALL remove the fade and reveal the full text, the tags and the details, such as when the page was created and updated.
 
