@@ -40,7 +40,7 @@ The system SHALL offer All, Owned, Saved and one filter per team on the Counters
 - **THEN** the Counters tab does not offer Shared
 
 ### Requirement: Each item shows one label
-Each counter and dashboard on signed-in Home SHALL show one label, using the first that applies: "Owned", the team name, the owner's username, or "Saved". Private items SHALL also show a lock. Descriptions SHALL NOT be shown.
+Each counter and dashboard on signed-in Home SHALL show one label, using the first that applies: "Owned", the team name, or the owner's username. Saved resources SHALL be labelled the same way as shared ones. A resource without an owner to name SHALL show "Shared" or, if only saved, "Saved". Private items SHALL also show a lock. Descriptions SHALL NOT be shown.
 
 #### Scenario: Direct invitation
 - **WHEN** anna invited the user to her counter

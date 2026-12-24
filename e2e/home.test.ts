@@ -128,8 +128,8 @@ test.describe("collection", () => {
     await expect(item(page, "Mine")).toContainText("Owned");
     await expect(item(page, "Mine")).toContainText("Private");
     await expect(item(page, "Invited")).toContainText(`@${anna.username}`);
-    await expect(item(page, "Kept public")).toContainText("Saved");
-    await expect(item(page, "Kept private")).toContainText("Saved");
+    await expect(item(page, "Kept public")).toContainText(`@${anna.username}`);
+    await expect(item(page, "Kept private")).toContainText(`@${anna.username}`);
     await expect(item(page, "Not accessible")).toHaveCount(0);
     await expect(
       page.getByRole("link", { name: "Team counter 1", exact: true }),
