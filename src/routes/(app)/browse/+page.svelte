@@ -121,10 +121,6 @@
 
 <div class="space-y-6">
   <header class="space-y-4">
-    <h1 class="text-3xl font-bold text-slate-900 dark:text-slate-100">
-      Browse
-    </h1>
-
     <div class="relative">
       <label for="browse-search" class="sr-only"
         >Search public counters and dashboards</label
