@@ -102,7 +102,9 @@
               <InvitationHint count={invitationCount} />
             </div>
           {:else if destination.id === "me" && user}
-            <UserMenu {user} {destination} />
+            <div class="border-l border-slate-200 pl-3 dark:border-slate-700">
+              <UserMenu {user} {destination} />
+            </div>
           {:else}
             <a href={destination.href} class="btn btn-secondary">
               {destination.label}
