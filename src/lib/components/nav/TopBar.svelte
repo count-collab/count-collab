@@ -65,10 +65,12 @@
       class="hidden flex-1 items-center gap-6 md:flex"
     >
       {#each destinations.before as destination (destination.id)}
+        <!-- The hidden ::after copy reserves the width of the semibold label -->
         <a
           href={destination.href}
           aria-current={current(destination)}
-          class="text-sm font-medium text-slate-700 transition hover:text-slate-900 aria-[current=page]:font-semibold aria-[current=page]:text-blue-600 dark:text-slate-300 dark:hover:text-slate-100 dark:aria-[current=page]:text-blue-400"
+          data-label={destination.label}
+          class="inline-flex flex-col items-center text-sm font-medium text-slate-700 transition after:invisible after:h-0 after:overflow-hidden after:font-semibold after:content-[attr(data-label)] hover:text-slate-900 aria-[current=page]:font-semibold aria-[current=page]:text-blue-600 dark:text-slate-300 dark:hover:text-slate-100 dark:aria-[current=page]:text-blue-400"
         >
           {destination.label}
         </a>

@@ -143,6 +143,32 @@ test("signed-out visitors get the same areas on desktop", async ({ page }) => {
   await expect(nav.getByRole("link", { name: "Activity" })).toHaveCount(0);
 });
 
+test("marking the current area does not move the top bar items", async ({
+  page,
+}) => {
+  await page.setViewportSize(DESKTOP);
+  await open(page, "/login");
+  const nav = mainNav(page);
+  const positions = async () => {
+    const boxes = [];
+    for (const name of ["Home", "Browse", "Create"]) {
+      boxes.push(
+        await nav.getByRole("link", { name, exact: true }).boundingBox(),
+      );
+    }
+    return boxes;
+  };
+  const unmarked = await positions();
+
+  for (const name of ["Home", "Browse"]) {
+    const link = nav.getByRole("link", { name, exact: true });
+    await link.click();
+    await expect(link).toHaveAttribute("aria-current", "page");
+    await expect(link).toHaveCSS("font-weight", "600");
+    expect(await positions()).toEqual(unmarked);
+  }
+});
+
 test("old addresses lead to the new pages", async ({ page }) => {
   await page.goto("/counters?q=coffee&sort=newest");
   await expect(page).toHaveURL("/browse?type=counters&q=coffee&sort=newest");
