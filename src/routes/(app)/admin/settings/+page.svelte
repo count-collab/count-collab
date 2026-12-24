@@ -315,17 +315,9 @@
 
   <!-- Save -->
   <div class="flex items-center gap-4">
-    <button
-      onclick={save}
-      disabled={isSaving}
-      class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-50 disabled:cursor-not-allowed"
-    >
+    <button onclick={save} disabled={isSaving} class="btn btn-primary">
       {#if isSaving}
-        <ion-icon
-          name="sync-outline"
-          class="animate-spin"
-          style="font-size: 16px;"
-        ></ion-icon>
+        <ion-icon name="sync-outline" class="animate-spin"></ion-icon>
         Saving…
       {:else}
         Save Settings

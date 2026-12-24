@@ -30,11 +30,15 @@ On screens narrower than 768 pixels, the system SHALL show a fixed bottom bar on
 - **THEN** it covers the bar
 
 ### Requirement: Same structure on large screens
-On screens of at least 768 pixels, the top bar SHALL offer Home, Browse and Create to everyone. It SHALL also offer Activity and Me to signed-in users, and Sign in and the theme button to signed-out visitors.
+On screens of at least 768 pixels, the top bar SHALL offer Home, Browse and Create to everyone. It SHALL also offer Activity and a menu named after the user to signed-in users, and Sign in and the theme button to signed-out visitors. The user menu SHALL contain Profile, which opens Me, Settings, the theme button and Sign out.
 
 #### Scenario: Open Me on desktop
-- **WHEN** a signed-in user chooses their avatar in the top bar
-- **THEN** Me opens
+- **WHEN** a signed-in user opens the user menu in the top bar and chooses Profile
+- **THEN** Me opens and the menu closes
+
+#### Scenario: Change the theme from the user menu
+- **WHEN** a signed-in user chooses the theme button in the user menu
+- **THEN** the theme changes and the menu stays open
 
 ### Requirement: Current area is marked
 The navigation SHALL mark the current area visually and for assistive technology. Each bottom bar item SHALL have a visible name or an accessible name, and a touch area of at least 44 by 44 pixels.

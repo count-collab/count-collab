@@ -152,15 +152,35 @@
     }
   }
 
+  /* Labeled actions need their own row until the title has room beside them */
   @media (min-width: 640px) {
     .resource-header {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas:
+        "title"
+        "description"
+        "details"
+        "notice"
+        "actions";
+    }
+    .actions {
+      margin-top: 0.75rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .resource-header {
       column-gap: 1.5rem;
+      grid-template-columns: minmax(0, 1fr) auto;
       grid-template-rows: auto 1fr;
       grid-template-areas:
         "title actions"
         "description actions"
         "details details"
         "notice notice";
+    }
+    .actions {
+      margin-top: 0;
     }
   }
 </style>

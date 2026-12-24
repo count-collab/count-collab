@@ -196,7 +196,7 @@
       </p>
       <a
         href="/create?type=counter"
-        class="mt-5 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-600/25 transition hover:bg-blue-700 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+        class="btn btn-primary mt-5"
       >
         Create Counter
       </a>

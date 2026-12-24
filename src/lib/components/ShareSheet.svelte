@@ -144,24 +144,15 @@
       <button
         type="button"
         onclick={shareWithMenu}
-        class="flex-1 min-h-11 px-4 text-sm font-semibold bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900"
+        class="btn btn-primary flex-1"
       >
-        <ion-icon
-          name="share-social-outline"
-          style="font-size: 18px;"
-          aria-hidden="true"
-        ></ion-icon>
+        <ion-icon name="share-social-outline" aria-hidden="true"></ion-icon>
         Share link
       </button>
     {/if}
-    <button
-      type="button"
-      onclick={copyLink}
-      class="flex-1 min-h-11 px-4 text-sm font-semibold border border-slate-300 rounded-lg hover:bg-slate-50 transition inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:border-slate-600 dark:text-slate-100 dark:hover:bg-slate-700 dark:focus-visible:ring-offset-slate-900"
-    >
+    <button type="button" onclick={copyLink} class="btn btn-secondary flex-1">
       <ion-icon
         name={copied ? "checkmark-outline" : "copy-outline"}
-        style="font-size: 18px;"
         aria-hidden="true"
       ></ion-icon>
       {copied ? "Copied" : "Copy link"}

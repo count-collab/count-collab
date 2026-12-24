@@ -193,7 +193,7 @@
         <button
           type="button"
           onclick={() => (showDeleteConfirm = true)}
-          class="rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-100 dark:border-red-800 dark:bg-red-900/20 dark:text-red-400 dark:hover:bg-red-900/40"
+          class="btn btn-danger-outline"
         >
           Delete
         </button>
@@ -455,7 +455,7 @@
       type="button"
       onclick={() => handleDeleteUser(user.id)}
       disabled={isDeleting}
-      class="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-600 focus:ring-offset-2 dark:focus:ring-offset-slate-900 disabled:opacity-50 disabled:cursor-not-allowed"
+      class="btn btn-danger"
     >
       {isDeleting ? "Deleting..." : "Delete"}
     </button>

@@ -236,7 +236,7 @@
           type="button"
           disabled={loading}
           onclick={loadMore}
-          class="rounded-lg border border-slate-200 dark:border-slate-700 px-4 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-400 transition-colors hover:bg-slate-50 dark:hover:bg-slate-700/50 disabled:cursor-not-allowed disabled:opacity-40"
+          class="btn btn-secondary"
         >
           {#if loading}
             Loading…

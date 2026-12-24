@@ -304,7 +304,7 @@
                 type="text"
                 bind:value={inviteUsername}
                 placeholder="username"
-                class="w-full h-9 rounded-md border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 text-sm focus:border-blue-500 focus:outline-none dark:bg-slate-700 dark:text-slate-100 dark:border-slate-600 dark:placeholder:text-slate-500 dark:focus:border-blue-400"
+                class="w-full h-11 md:h-10 rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 text-sm focus:border-blue-500 focus:outline-none dark:bg-slate-700 dark:text-slate-100 dark:border-slate-600 dark:placeholder:text-slate-500 dark:focus:border-blue-400"
               />
             </div>
             <div>
@@ -315,7 +315,7 @@
               <select
                 id="sharing-invite-role"
                 bind:value={inviteRole}
-                class="h-9 rounded-md border border-slate-300 px-3 text-sm bg-white text-slate-900 focus:border-blue-500 focus:outline-none dark:bg-slate-700 dark:text-slate-100 dark:border-slate-600 dark:focus:border-blue-400"
+                class="h-11 md:h-10 rounded-lg border border-slate-300 px-3 text-sm bg-white text-slate-900 focus:border-blue-500 focus:outline-none dark:bg-slate-700 dark:text-slate-100 dark:border-slate-600 dark:focus:border-blue-400"
               >
                 {#each roleOptions as opt}
                   <option value={opt.value}>{opt.label}</option>
@@ -326,7 +326,7 @@
               type="button"
               onclick={handleInvite}
               disabled={isInviting || !inviteUsername.trim()}
-              class="h-9 px-4 text-sm bg-blue-600 text-white rounded-md hover:bg-blue-700 transition disabled:opacity-50"
+              class="btn btn-primary"
             >
               Invite
             </button>
@@ -578,11 +578,10 @@
                 resetError = null;
                 showResetModal = true;
               }}
-              class="px-3 py-2 text-sm border border-slate-300 rounded-lg hover:bg-slate-50 transition inline-flex items-center gap-1.5 dark:border-slate-600 dark:hover:bg-slate-700"
+              class="btn btn-secondary"
             >
               <ion-icon
                 name="refresh-outline"
-                style="font-size: 16px;"
                 aria-hidden="true"
               ></ion-icon>
               Reset link
@@ -618,7 +617,7 @@
       type="button"
       onclick={handleResetLink}
       disabled={isResetting}
-      class="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-600 focus:ring-offset-2 dark:focus:ring-offset-slate-900 disabled:opacity-50 disabled:cursor-not-allowed"
+      class="btn btn-danger"
     >
       {isResetting ? "Resetting…" : "Reset link"}
     </button>
@@ -645,7 +644,7 @@
     <button
       type="button"
       onclick={close}
-      class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-2 dark:focus:ring-offset-slate-900"
+      class="btn btn-primary"
     >
       Done
     </button>

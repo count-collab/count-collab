@@ -20,9 +20,9 @@
     <div class="mb-4 flex justify-end">
       <a
         href="/create?type=team"
-        class="px-3 py-1.5 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition inline-flex items-center gap-1.5"
+        class="btn btn-primary"
       >
-        <ion-icon name="add-outline" style="font-size: 16px;"></ion-icon>
+        <ion-icon name="add-outline"></ion-icon>
         Create team
       </a>
     </div>

@@ -363,11 +363,7 @@
 {/snippet}
 
 {#snippet backButton()}
-  <button
-    type="button"
-    onclick={goBack}
-    class="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 px-5 py-2.5 font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800"
-  >
+  <button type="button" onclick={goBack} class="btn btn-secondary">
     <ion-icon name="arrow-back-outline" aria-hidden="true"></ion-icon>
     Back
   </button>
@@ -984,7 +980,7 @@
                 <button
                   type="submit"
                   disabled={isSubmitting || $rateLimit.isLimited}
-                  class="inline-flex items-center justify-center rounded-lg bg-blue-600 px-6 py-2.5 text-white font-semibold hover:bg-blue-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                  class="btn btn-primary"
                 >
                   {#if isSubmitting}
                     {@render spinner()}
@@ -1084,7 +1080,7 @@
                 <button
                   type="submit"
                   disabled={isCreatingTeam}
-                  class="inline-flex items-center justify-center rounded-lg bg-blue-600 px-6 py-2.5 text-white font-semibold hover:bg-blue-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                  class="btn btn-primary"
                 >
                   {#if isCreatingTeam}
                     {@render spinner()}
@@ -1120,7 +1116,7 @@
                   bind:value={inviteUsername}
                   placeholder="username"
                   autocomplete="off"
-                  class="w-full h-9 rounded-md border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 text-sm focus:border-blue-500 focus:outline-none dark:bg-slate-700 dark:text-slate-100 dark:border-slate-600 dark:placeholder:text-slate-500 dark:focus:border-blue-400"
+                  class="w-full h-11 md:h-10 rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 text-sm focus:border-blue-500 focus:outline-none dark:bg-slate-700 dark:text-slate-100 dark:border-slate-600 dark:placeholder:text-slate-500 dark:focus:border-blue-400"
                 />
               </div>
               <div>
@@ -1131,7 +1127,7 @@
                 <select
                   id="create-invite-role"
                   bind:value={inviteRole}
-                  class="h-9 rounded-md border border-slate-300 px-3 text-sm bg-white text-slate-900 focus:border-blue-500 focus:outline-none dark:bg-slate-700 dark:text-slate-100 dark:border-slate-600 dark:focus:border-blue-400"
+                  class="h-11 md:h-10 rounded-lg border border-slate-300 px-3 text-sm bg-white text-slate-900 focus:border-blue-500 focus:outline-none dark:bg-slate-700 dark:text-slate-100 dark:border-slate-600 dark:focus:border-blue-400"
                 >
                   {#each inviteRoleOptions as r (r)}
                     <option value={r}>{teamRoleLabels[r]}</option>
@@ -1141,7 +1137,7 @@
               <button
                 type="submit"
                 disabled={isInviting || !inviteUsername.trim()}
-                class="h-9 px-4 text-sm bg-blue-600 text-white rounded-md hover:bg-blue-700 transition disabled:opacity-50"
+                class="btn btn-primary"
               >
                 Invite
               </button>
@@ -1173,7 +1169,7 @@
               <button
                 type="button"
                 onclick={finishTeam}
-                class="inline-flex items-center justify-center rounded-lg bg-blue-600 px-6 py-2.5 text-white font-semibold hover:bg-blue-700 transition"
+                class="btn btn-primary"
               >
                 Finish
               </button>

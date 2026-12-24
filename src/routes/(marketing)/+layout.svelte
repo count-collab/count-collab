@@ -29,14 +29,14 @@
       <button
         type="button"
         onclick={() => (mobileMenuOpen = !mobileMenuOpen)}
-        class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+        class="btn btn-ghost btn-icon"
         aria-label="Toggle menu"
         aria-expanded={mobileMenuOpen}
       >
         {#if mobileMenuOpen}
-          <ion-icon name="close-outline" style="font-size: 24px;"></ion-icon>
+          <ion-icon name="close-outline"></ion-icon>
         {:else}
-          <ion-icon name="menu-outline" style="font-size: 24px;"></ion-icon>
+          <ion-icon name="menu-outline"></ion-icon>
         {/if}
       </button>
     </div>
@@ -45,22 +45,22 @@
     <div class="hidden lg:flex items-center gap-5 flex-1 ml-8">
       <a
         href="/features"
-        class="text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 transition"
+        class="text-sm font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 transition"
         >Features</a
       >
       <a
         href="/use-cases"
-        class="text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 transition"
+        class="text-sm font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 transition"
         >Use Cases</a
       >
       <a
         href="/how-it-works"
-        class="text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 transition"
+        class="text-sm font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 transition"
         >How It Works</a
       >
       <a
         href="/faq"
-        class="text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 transition"
+        class="text-sm font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 transition"
         >FAQ</a
       >
 
@@ -68,21 +68,18 @@
         {#if session?.user}
           <a
             href="/home"
-            class="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-5 py-1.5 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 hover:bg-blue-700 hover:shadow-md transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+            class="btn btn-primary"
           >
             Go to App &rarr;
           </a>
         {:else}
           <a
             href="/login"
-            class="text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 transition font-medium"
+            class="text-sm font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 transition"
           >
             Sign in
           </a>
-          <a
-            href="/create?type=counter"
-            class="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-5 py-1.5 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 hover:bg-blue-700 hover:shadow-md transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
-          >
+          <a href="/create?type=counter" class="btn btn-primary">
             Get Started
           </a>
         {/if}

@@ -41,10 +41,9 @@
       class="relative rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 px-3 py-2 text-sm font-medium text-white shadow-lg shadow-blue-600/20"
     >
       <span
-        class="absolute right-8 h-2 w-2 rotate-45 bg-indigo-600 {placement ===
-        'above'
-          ? '-bottom-1'
-          : '-top-1'}"
+        class="absolute h-2 w-2 rotate-45 bg-indigo-600 {placement === 'above'
+          ? '-bottom-1 right-8'
+          : '-top-1 right-4'}"
         aria-hidden="true"
       ></span>
       You have {count} pending {count === 1 ? "invitation" : "invitations"}

@@ -212,6 +212,42 @@ test.describe("signed-in navigation", () => {
     await deleteUsers([inviter]);
   });
 
+  test("gives the top bar buttons one size", async ({ page }) => {
+    await page.setViewportSize(DESKTOP);
+    await open(page, "/home");
+
+    const sizes = [];
+    const nav = mainNav(page);
+    for (const control of [
+      nav.getByRole("link", { name: "Create", exact: true }),
+      nav.getByRole("link", { name: "Activity", exact: true }),
+      nav.getByRole("button", { name: user.username }),
+    ]) {
+      sizes.push({
+        height: (await control.boundingBox())?.height,
+        iconSize: await control
+          .locator("ion-icon")
+          .first()
+          .evaluate((icon) => getComputedStyle(icon).fontSize),
+        text: await control.evaluate((element) => {
+          const { fontSize, fontWeight } = getComputedStyle(element);
+          return `${fontSize} ${fontWeight}`;
+        }),
+      });
+    }
+
+    expect(sizes[0].height).toBeGreaterThan(0);
+    expect(sizes[1]).toEqual(sizes[0]);
+    expect(sizes[2]).toEqual(sizes[0]);
+
+    const activity = mainNav(page).getByRole("link", {
+      name: "Activity",
+      exact: true,
+    });
+    await expect(activity).toHaveText("");
+    expect((await activity.boundingBox())?.width).toBe(sizes[0].height);
+  });
+
   test("keeps the theme chosen in Settings", async ({ page }) => {
     await page.setViewportSize(PHONE);
     await open(page, "/me");
@@ -260,7 +296,11 @@ test.describe("signed-in navigation", () => {
 
     await page.setViewportSize(DESKTOP);
     await open(page, "/home");
-    await mainNav(page).getByRole("link", { name: "Me", exact: true }).click();
+    await mainNav(page).getByRole("button", { name: user.username }).click();
+    await mainNav(page)
+      .getByRole("link", { name: "Profile", exact: true })
+      .click();
+    await expect(page).toHaveURL("/me");
     await page.getByRole("link", { name: "Admin" }).click();
     await expect(page).toHaveURL("/admin");
   });

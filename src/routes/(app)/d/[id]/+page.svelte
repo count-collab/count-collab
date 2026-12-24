@@ -409,11 +409,10 @@ import { browser } from "$app/environment";
       <button
         type="button"
         onclick={() => (showShareSheet = true)}
-        class="shrink-0 text-sm rounded-lg transition inline-flex items-center justify-center gap-1.5 w-9 h-9 text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 sm:border sm:border-slate-300 sm:text-inherit sm:hover:bg-slate-50 dark:sm:border-slate-600 dark:sm:text-inherit dark:sm:hover:bg-slate-700"
+        class="btn btn-secondary shrink-0 max-sm:w-11 max-sm:border-transparent max-sm:px-0"
       >
         <ion-icon
           name="share-social-outline"
-          class="text-xl sm:text-base"
           aria-hidden="true"
         ></ion-icon>
         <span class="max-sm:sr-only">Share</span>
@@ -428,9 +427,9 @@ import { browser } from "$app/environment";
               onclick={handleUnfollow}
               disabled={isProcessingFollow}
               title="Remove from saved"
-              class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg hover:bg-slate-50 transition inline-flex items-center gap-1.5 dark:border-slate-600 dark:hover:bg-slate-700 disabled:opacity-50"
+              class="btn btn-secondary"
             >
-              <ion-icon name="bookmark" style="font-size: 16px;"></ion-icon>
+              <ion-icon name="bookmark"></ion-icon>
               Saved
             </button>
           {:else}
@@ -438,9 +437,9 @@ import { browser } from "$app/environment";
               type="button"
               onclick={handleFollow}
               disabled={isProcessingFollow}
-              class="px-3 py-1.5 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition inline-flex items-center gap-1.5 disabled:opacity-50"
+              class="btn btn-primary"
             >
-              <ion-icon name="bookmark-outline" style="font-size: 16px;"
+              <ion-icon name="bookmark-outline"
               ></ion-icon>
               Save
             </button>
@@ -450,13 +449,12 @@ import { browser } from "$app/environment";
           <button
             type="button"
             onclick={() => (editMode = !editMode)}
-            class="px-3 py-1.5 text-sm border rounded-lg transition inline-flex items-center gap-1.5 {editMode
-              ? 'border-blue-500 bg-blue-50 text-blue-700 dark:border-blue-400 dark:bg-blue-900/20 dark:text-blue-300'
-              : 'border-slate-300 hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-700'}"
+            class="btn {editMode
+              ? 'border border-blue-500 bg-blue-50 text-blue-700 dark:border-blue-400 dark:bg-blue-900/20 dark:text-blue-300'
+              : 'btn-secondary'}"
           >
             <ion-icon
               name={editMode ? "checkmark-outline" : "grid-outline"}
-              style="font-size: 16px;"
             ></ion-icon>
             {editMode ? "Done" : "Edit Layout"}
           </button>
@@ -464,9 +462,9 @@ import { browser } from "$app/environment";
           <button
             type="button"
             onclick={() => (showEditModal = true)}
-            class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg hover:bg-slate-50 transition inline-flex items-center gap-1.5 dark:border-slate-600 dark:hover:bg-slate-700"
+            class="btn btn-secondary"
           >
-            <ion-icon name="create-outline" style="font-size: 16px;"></ion-icon>
+            <ion-icon name="create-outline"></ion-icon>
             Edit
           </button>
         {/if}
@@ -474,9 +472,9 @@ import { browser } from "$app/environment";
           <button
             type="button"
             onclick={() => (showMoveDialog = true)}
-            class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg hover:bg-slate-50 transition inline-flex items-center gap-1.5 dark:border-slate-600 dark:hover:bg-slate-700"
+            class="btn btn-secondary"
           >
-            <ion-icon name="swap-horizontal-outline" style="font-size: 16px;"
+            <ion-icon name="swap-horizontal-outline"
             ></ion-icon>
             Move
           </button>
@@ -485,9 +483,9 @@ import { browser } from "$app/environment";
           <button
             type="button"
             onclick={() => (showLeaveModal = true)}
-            class="px-3 py-1.5 text-sm border border-red-300 text-red-600 rounded-lg hover:bg-red-50 transition inline-flex items-center gap-1.5 dark:border-red-600 dark:text-red-400 dark:hover:bg-red-900/20"
+            class="btn btn-danger-outline"
           >
-            <ion-icon name="exit-outline" style="font-size: 16px;"></ion-icon>
+            <ion-icon name="exit-outline"></ion-icon>
             Leave
           </button>
         {/if}
@@ -495,9 +493,9 @@ import { browser } from "$app/environment";
           <button
             type="button"
             onclick={() => (showDeleteConfirm = true)}
-            class="px-3 py-1.5 text-sm border border-red-300 text-red-600 rounded-lg hover:bg-red-50 transition inline-flex items-center gap-1.5 dark:border-red-600 dark:text-red-400 dark:hover:bg-red-900/20"
+            class="btn btn-danger-outline"
           >
-            <ion-icon name="trash-outline" style="font-size: 16px;"></ion-icon>
+            <ion-icon name="trash-outline"></ion-icon>
             Delete
           </button>
         {/if}
@@ -509,10 +507,10 @@ import { browser } from "$app/environment";
           <button
             type="button"
             onclick={() => (showActionsMenu = !showActionsMenu)}
-            class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-slate-600 hover:bg-slate-100 transition dark:text-slate-400 dark:hover:bg-slate-800"
+            class="btn btn-ghost btn-icon"
             aria-label="Dashboard actions"
           >
-            <ion-icon name="ellipsis-vertical" style="font-size: 20px;"
+            <ion-icon name="ellipsis-vertical"
             ></ion-icon>
           </button>
           {#if showActionsMenu}
@@ -948,9 +946,9 @@ import { browser } from "$app/environment";
             editMode = true;
             showAddCounterModal = true;
           }}
-          class="mt-4 px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition inline-flex items-center gap-1.5"
+          class="btn btn-primary mt-4"
         >
-          <ion-icon name="add-outline" style="font-size: 16px;"></ion-icon>
+          <ion-icon name="add-outline"></ion-icon>
           Add Counter
         </button>
       {/if}
@@ -1044,7 +1042,7 @@ import { browser } from "$app/environment";
       type="button"
       onclick={handleDelete}
       disabled={isDeleting}
-      class="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-600 focus:ring-offset-2 dark:focus:ring-offset-slate-900 disabled:opacity-50 disabled:cursor-not-allowed"
+      class="btn btn-danger"
     >
       {isDeleting ? "Deleting..." : "Delete"}
     </button>

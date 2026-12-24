@@ -267,7 +267,7 @@
           type="button"
           onclick={handleSave}
           disabled={!hasSelection || saving}
-          class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:focus:ring-offset-slate-900"
+          class="btn btn-primary"
         >
           {saving ? "Saving…" : "Save"}
         </button>
