@@ -1,5 +1,7 @@
 <script lang="ts">
   import { signOut } from "@auth/sveltekit/client";
+  import { prefersReducedMotion } from "svelte/motion";
+  import { fly } from "svelte/transition";
   import { afterNavigate } from "$app/navigation";
   import { page } from "$app/state";
   import ThemeToggle from "$lib/components/ThemeToggle.svelte";
@@ -83,6 +85,10 @@
   {#if open}
     <div
       id="{uid}-menu"
+      transition:fly={{
+        y: -6,
+        duration: prefersReducedMotion.current ? 0 : 150,
+      }}
       class="absolute right-0 top-full z-50 mt-1 w-56 rounded-lg border border-slate-200 bg-white py-1 shadow-lg dark:border-slate-700 dark:bg-slate-800 dark:shadow-slate-900/50"
     >
       {#each links as link (link.href)}
