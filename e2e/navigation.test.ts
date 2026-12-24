@@ -57,6 +57,11 @@ test("signed-out visitors get a bottom bar on phones", async ({ page }) => {
   );
   await expect(page.getByRole("button", { name: /Theme:/ })).toBeVisible();
 
+  // Phones only get the small legal and version footer
+  const footer = page.getByRole("contentinfo");
+  await expect(footer.getByRole("link", { name: "Imprint" })).toBeVisible();
+  await expect(footer.getByRole("link", { name: "Features" })).toBeHidden();
+
   // The end of the page is not covered by the bar
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   const footerEnd = await page

@@ -5,8 +5,10 @@
 <footer
   class="bg-slate-100 dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 mt-12"
 >
-  <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-8">
-    <div class="grid grid-cols-2 md:grid-cols-5 gap-8">
+  <div
+    class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-5 md:pt-12 md:pb-8"
+  >
+    <div class="hidden md:grid md:grid-cols-5 gap-8">
       <div>
         <h3
           class="text-sm font-semibold text-slate-900 dark:text-slate-100 uppercase tracking-wider mb-4"
@@ -163,7 +165,7 @@
       </div>
     </div>
     <div
-      class="border-t border-slate-200 dark:border-slate-800 mt-10 pt-8 text-center"
+      class="border-slate-200 dark:border-slate-800 text-center md:border-t md:mt-10 md:pt-8"
     >
       <p class="text-sm text-slate-500 dark:text-slate-500">
         &copy; 2026 Count Collab. Shared counts for everyone.
