@@ -10,8 +10,9 @@
     collectionHref,
     collectionParams,
   } from "$lib/collection";
-  import CounterCard from "$lib/components/CounterCard.svelte";
+  import CounterTile from "$lib/components/CounterTile.svelte";
   import Pagination from "$lib/components/Pagination.svelte";
+  import TileDescription from "$lib/components/TileDescription.svelte";
   import type { PublicCounter } from "$lib/db/schema";
   import type { UserTeam } from "$lib/server/teams";
   import { onCounterCreated } from "$lib/stores/counters";
@@ -142,9 +143,15 @@
       >
         Popular right now
       </h2>
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div
+        class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+      >
         {#each popularCounters as counter (counter.id)}
-          <CounterCard {counter} />
+          <CounterTile {counter} canCount={false} source="home">
+            {#snippet details()}
+              <TileDescription description={counter.description} />
+            {/snippet}
+          </CounterTile>
         {/each}
       </div>
     </section>

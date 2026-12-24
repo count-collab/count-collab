@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { inArray } from "drizzle-orm";
 import { db } from "../src/lib/db";
-import { counters, dashboards } from "../src/lib/db/schema";
+import { counters, dashboardItems, dashboards } from "../src/lib/db/schema";
 import {
   createTestUser,
   deleteCounters,
@@ -25,6 +25,11 @@ test("searches public counters and dashboards together", async ({ page }) => {
       { title: `${term} secret`, visibilityMode: "private" },
     ])
     .returning({ id: dashboards.id });
+  await db.insert(dashboardItems).values({
+    dashboardId: dashboardRows[0].id,
+    counterId: counterRows[0].id,
+    positionX: 0,
+  });
 
   try {
     await page.setViewportSize({ width: 320, height: 640 });
@@ -37,6 +42,7 @@ test("searches public counters and dashboards together", async ({ page }) => {
       main.getByRole("link", { name: `${term} counter` }),
     ).toBeVisible();
     await expect(main.getByRole("link", { name: `${term} board` })).toBeVisible();
+    await expect(main.getByText("1 counter", { exact: true })).toBeVisible();
     await expect(main.getByText(`${term} hidden`)).toHaveCount(0);
     await expect(main.getByText(`${term} secret`)).toHaveCount(0);
     await expect(main.getByRole("button", { name: /Add one/ })).toHaveCount(0);

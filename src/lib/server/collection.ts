@@ -35,6 +35,7 @@ import {
 } from "$lib/db/schema";
 import { mapTeamRoleToCounterRole, maxCounterRole } from "$lib/roles";
 import { escapeLikePattern } from "$lib/server/crypto";
+import { dashboardCounterCount } from "$lib/server/dashboard-counter-count";
 import { hasPermission } from "$lib/server/permissions";
 import { getUserTeamRole } from "$lib/server/team-authorize";
 
@@ -312,11 +313,7 @@ export async function listCollectionDashboards(
       ownerUsername: users.username,
       directRole: dashboardMembers.role,
       teamRole: teamMembers.role,
-      counterCount: sql<number>`(
-        select count(distinct ${dashboardItems.counterId})
-        from ${dashboardItems}
-        where ${dashboardItems.dashboardId} = ${dashboards}."id"
-      )`.mapWith(Number),
+      counterCount: dashboardCounterCount(),
     })
     .from(dashboards)
     .leftJoin(dashboardMembers, joins.direct)

@@ -7,7 +7,7 @@
   } from "$app/navigation";
   import { page } from "$app/stores";
   import CounterTile from "$lib/components/CounterTile.svelte";
-  import DashboardCard from "$lib/components/DashboardCard.svelte";
+  import DashboardTile from "$lib/components/DashboardTile.svelte";
   import MetaTags from "$lib/components/MetaTags.svelte";
   import Modal from "$lib/components/Modal.svelte";
   import MoveIntoTeamOverlay from "$lib/components/MoveIntoTeamOverlay.svelte";
@@ -15,6 +15,7 @@
   import RoleDialog from "$lib/components/RoleDialog.svelte";
   import Switch from "$lib/components/Switch.svelte";
   import TeamSettingsOverlay from "$lib/components/TeamSettingsOverlay.svelte";
+  import TileDescription from "$lib/components/TileDescription.svelte";
   import { slugify } from "$lib/counter";
   import type { TeamJoinLinkRole, TeamMemberRole } from "$lib/db/schema";
   import {
@@ -590,13 +591,7 @@
                   source="team"
                 >
                   {#snippet details()}
-                    {#if counter.description}
-                      <p
-                        class="truncate text-sm text-slate-500 dark:text-slate-400"
-                      >
-                        {counter.description}
-                      </p>
-                    {/if}
+                    <TileDescription description={counter.description} />
                   {/snippet}
                 </CounterTile>
               </li>
@@ -640,9 +635,15 @@
             </p>
           </div>
         {:else}
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div
+            class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+          >
             {#each data.resources.dashboards as dashboard (dashboard.id)}
-              <DashboardCard {dashboard} />
+              <DashboardTile {dashboard}>
+                {#snippet details()}
+                  <TileDescription description={dashboard.description} />
+                {/snippet}
+              </DashboardTile>
             {/each}
           </div>
         {/if}

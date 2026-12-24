@@ -7,10 +7,11 @@
     browseHref,
     browseParams,
   } from "$lib/browse";
-  import CounterCard from "$lib/components/CounterCard.svelte";
-  import DashboardCard from "$lib/components/DashboardCard.svelte";
+  import CounterTile from "$lib/components/CounterTile.svelte";
+  import DashboardTile from "$lib/components/DashboardTile.svelte";
   import MetaTags from "$lib/components/MetaTags.svelte";
   import Pagination from "$lib/components/Pagination.svelte";
+  import TileDescription from "$lib/components/TileDescription.svelte";
   import { onCounterCreated, onCounterUpdated } from "$lib/stores/counters";
   import {
     onDashboardCreated,
@@ -218,10 +219,14 @@
         )}
       {/if}
       <div
-        class="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4"
+        class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
       >
         {#each data.counters.items as counter (counter.id)}
-          <CounterCard {counter} />
+          <CounterTile {counter} canCount={false} source="browse">
+            {#snippet details()}
+              <TileDescription description={counter.description} />
+            {/snippet}
+          </CounterTile>
         {/each}
       </div>
     </section>
@@ -242,10 +247,14 @@
         )}
       {/if}
       <div
-        class="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4"
+        class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
       >
         {#each data.dashboards.items as dashboard (dashboard.id)}
-          <DashboardCard {dashboard} />
+          <DashboardTile {dashboard}>
+            {#snippet details()}
+              <TileDescription description={dashboard.description} />
+            {/snippet}
+          </DashboardTile>
         {/each}
       </div>
     </section>
