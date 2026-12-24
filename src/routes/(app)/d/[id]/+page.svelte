@@ -451,7 +451,7 @@ import { browser } from "$app/environment";
                 type="button"
                 onclick={handleFollow}
                 disabled={isProcessingFollow}
-                class="btn btn-primary"
+                class="btn btn-secondary"
               >
                 <ion-icon name="bookmark-outline"
                 ></ion-icon>
