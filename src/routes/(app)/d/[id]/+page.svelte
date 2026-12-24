@@ -101,6 +101,13 @@ import { browser } from "$app/environment";
 
   // Actions dropdown state
   let showActionsMenu = $state(false);
+  let actionsTrigger = $state<HTMLButtonElement>();
+
+  // Focus returns to the trigger because the chosen item leaves the page
+  function closeActionsMenu() {
+    showActionsMenu = false;
+    actionsTrigger?.focus();
+  }
 
   // Edit mode (drag & drop)
   let editMode = $state(false);
@@ -393,6 +400,12 @@ import { browser } from "$app/environment";
 
 </script>
 
+<svelte:window
+  onkeydown={(event) => {
+    if (showActionsMenu && event.key === "Escape") closeActionsMenu();
+  }}
+/>
+
 <MetaTags
   title={data.title}
   description={data.description}
@@ -419,96 +432,76 @@ import { browser } from "$app/environment";
       </button>
 
       <!-- Desktop action buttons -->
-      <div class="hidden sm:flex gap-2 shrink-0">
-        {#if canFollow}
-          {#if data.isFollowing}
+      {#if canFollow || data.canEdit || canLeave}
+        <div class="hidden sm:flex gap-2 shrink-0">
+          {#if canFollow}
+            {#if data.isFollowing}
+              <button
+                type="button"
+                onclick={handleUnfollow}
+                disabled={isProcessingFollow}
+                title="Remove from saved"
+                class="btn btn-secondary"
+              >
+                <ion-icon name="bookmark"></ion-icon>
+                Saved
+              </button>
+            {:else}
+              <button
+                type="button"
+                onclick={handleFollow}
+                disabled={isProcessingFollow}
+                class="btn btn-primary"
+              >
+                <ion-icon name="bookmark-outline"
+                ></ion-icon>
+                Save
+              </button>
+            {/if}
+          {/if}
+          {#if data.canEdit}
             <button
               type="button"
-              onclick={handleUnfollow}
-              disabled={isProcessingFollow}
-              title="Remove from saved"
-              class="btn btn-secondary"
+              onclick={() => (editMode = !editMode)}
+              class="btn {editMode
+                ? 'border border-blue-500 bg-blue-50 text-blue-700 dark:border-blue-400 dark:bg-blue-900/20 dark:text-blue-300'
+                : 'btn-secondary'}"
             >
-              <ion-icon name="bookmark"></ion-icon>
-              Saved
-            </button>
-          {:else}
-            <button
-              type="button"
-              onclick={handleFollow}
-              disabled={isProcessingFollow}
-              class="btn btn-primary"
-            >
-              <ion-icon name="bookmark-outline"
+              <ion-icon
+                name={editMode ? "checkmark-outline" : "grid-outline"}
               ></ion-icon>
-              Save
+              {editMode ? "Done" : "Edit Layout"}
             </button>
           {/if}
-        {/if}
-        {#if data.canEdit}
-          <button
-            type="button"
-            onclick={() => (editMode = !editMode)}
-            class="btn {editMode
-              ? 'border border-blue-500 bg-blue-50 text-blue-700 dark:border-blue-400 dark:bg-blue-900/20 dark:text-blue-300'
-              : 'btn-secondary'}"
-          >
-            <ion-icon
-              name={editMode ? "checkmark-outline" : "grid-outline"}
-            ></ion-icon>
-            {editMode ? "Done" : "Edit Layout"}
-          </button>
+          {#if canLeave}
+            <button
+              type="button"
+              onclick={() => (showLeaveModal = true)}
+              class="btn btn-danger-outline"
+            >
+              <ion-icon name="exit-outline"></ion-icon>
+              Leave
+            </button>
+          {/if}
+        </div>
+      {/if}
 
-          <button
-            type="button"
-            onclick={() => (showEditModal = true)}
-            class="btn btn-secondary"
-          >
-            <ion-icon name="create-outline"></ion-icon>
-            Edit
-          </button>
-        {/if}
-        {#if data.canTransfer}
-          <button
-            type="button"
-            onclick={() => (showMoveDialog = true)}
-            class="btn btn-secondary"
-          >
-            <ion-icon name="swap-horizontal-outline"
-            ></ion-icon>
-            Move
-          </button>
-        {/if}
-        {#if canLeave}
-          <button
-            type="button"
-            onclick={() => (showLeaveModal = true)}
-            class="btn btn-danger-outline"
-          >
-            <ion-icon name="exit-outline"></ion-icon>
-            Leave
-          </button>
-        {/if}
-        {#if data.canDelete}
-          <button
-            type="button"
-            onclick={() => (showDeleteConfirm = true)}
-            class="btn btn-danger-outline"
-          >
-            <ion-icon name="trash-outline"></ion-icon>
-            Delete
-          </button>
-        {/if}
-      </div>
-
-      <!-- Mobile actions dropdown -->
+      <!-- Actions menu. Save, Edit Layout and Leave have their own buttons on larger screens -->
       {#if data.canEdit || data.canDelete || data.canTransfer || canLeave || canFollow}
-        <div class="relative sm:hidden shrink-0">
+        <div
+          class="relative shrink-0 {data.canEdit ||
+          data.canDelete ||
+          data.canTransfer
+            ? ''
+            : 'sm:hidden'}"
+        >
           <button
+            bind:this={actionsTrigger}
             type="button"
             onclick={() => (showActionsMenu = !showActionsMenu)}
             class="btn btn-ghost btn-icon"
             aria-label="Dashboard actions"
+            aria-expanded={showActionsMenu}
           >
             <ion-icon name="ellipsis-vertical"
             ></ion-icon>
@@ -518,21 +511,21 @@ import { browser } from "$app/environment";
               type="button"
               class="fixed inset-0 z-40"
               aria-label="Close menu"
-              onclick={() => (showActionsMenu = false)}
+              onclick={closeActionsMenu}
             ></button>
             <div
-              class="absolute right-0 top-full mt-1 z-50 w-44 bg-white rounded-lg shadow-lg border border-slate-200 py-1 dark:bg-slate-800 dark:shadow-slate-900/50 dark:border-slate-700"
+              class="absolute right-0 top-full mt-1 z-50 w-44 bg-white rounded-lg shadow-lg border border-slate-200 py-1 sm:left-0 sm:right-auto lg:left-auto lg:right-0 dark:bg-slate-800 dark:shadow-slate-900/50 dark:border-slate-700"
             >
               {#if canFollow}
                 {#if data.isFollowing}
                   <button
                     type="button"
                     onclick={() => {
-                      showActionsMenu = false;
+                      closeActionsMenu();
                       handleUnfollow();
                     }}
                     disabled={isProcessingFollow}
-                    class="w-full flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-700"
+                    class="w-full flex sm:hidden items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-700"
                   >
                     <ion-icon name="bookmark" style="font-size: 16px;"
                     ></ion-icon>
@@ -542,11 +535,11 @@ import { browser } from "$app/environment";
                   <button
                     type="button"
                     onclick={() => {
-                      showActionsMenu = false;
+                      closeActionsMenu();
                       handleFollow();
                     }}
                     disabled={isProcessingFollow}
-                    class="w-full flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-700"
+                    class="w-full flex sm:hidden items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-700"
                   >
                     <ion-icon name="bookmark-outline" style="font-size: 16px;"
                     ></ion-icon>
@@ -558,10 +551,10 @@ import { browser } from "$app/environment";
                 <button
                   type="button"
                   onclick={() => {
-                    showActionsMenu = false;
+                    closeActionsMenu();
                     editMode = !editMode;
                   }}
-                  class="w-full flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-700"
+                  class="w-full flex sm:hidden items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-700"
                 >
                   <ion-icon
                     name={editMode ? "checkmark-outline" : "grid-outline"}
@@ -573,10 +566,10 @@ import { browser } from "$app/environment";
                   <button
                     type="button"
                     onclick={() => {
-                      showActionsMenu = false;
+                      closeActionsMenu();
                       showAddCounterModal = true;
                     }}
-                    class="w-full flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-700"
+                    class="w-full flex sm:hidden items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-700"
                   >
                     <ion-icon name="add-outline" style="font-size: 16px;"
                     ></ion-icon>
@@ -586,7 +579,7 @@ import { browser } from "$app/environment";
                 <button
                   type="button"
                   onclick={() => {
-                    showActionsMenu = false;
+                    closeActionsMenu();
                     showEditModal = true;
                   }}
                   class="w-full flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-700"
@@ -600,7 +593,7 @@ import { browser } from "$app/environment";
                 <button
                   type="button"
                   onclick={() => {
-                    showActionsMenu = false;
+                    closeActionsMenu();
                     showMoveDialog = true;
                   }}
                   class="w-full flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-700"
@@ -609,17 +602,17 @@ import { browser } from "$app/environment";
                     name="swap-horizontal-outline"
                     style="font-size: 16px;"
                   ></ion-icon>
-                  {data.team ? "Move" : "Move to team"}
+                  Move to team
                 </button>
               {/if}
               {#if canLeave}
                 <button
                   type="button"
                   onclick={() => {
-                    showActionsMenu = false;
+                    closeActionsMenu();
                     showLeaveModal = true;
                   }}
-                  class="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20"
+                  class="w-full flex sm:hidden items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20"
                 >
                   <ion-icon name="exit-outline" style="font-size: 16px;"
                   ></ion-icon>
@@ -630,7 +623,7 @@ import { browser } from "$app/environment";
                 <button
                   type="button"
                   onclick={() => {
-                    showActionsMenu = false;
+                    closeActionsMenu();
                     showDeleteConfirm = true;
                   }}
                   class="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20"
