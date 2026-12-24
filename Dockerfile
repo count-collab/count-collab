@@ -51,18 +51,19 @@ COPY --from=build --chown=node:node /app/src/lib/db/migrations ./src/lib/db/migr
 COPY --from=build --chown=node:node /app/src/lib/db/schema.ts ./src/lib/db/schema.ts
 COPY --from=build --chown=node:node /app/src/lib/dashboard-grid.ts ./src/lib/dashboard-grid.ts
 COPY --from=build --chown=node:node /app/src/lib/server/counter-limits.ts ./src/lib/server/counter-limits.ts
-COPY --chown=node:node package.json ./
+COPY --chown=node:node package.json server.js ./
 
 RUN printf '%s\n' '0 3 * * * cd /app && bun --env-file=/tmp/count-collab-cron.env run scripts/cleanup-inactive-counters.ts >> /proc/1/fd/1 2>&1' > /etc/crontabs/node \
     && chmod 0644 /etc/crontabs/node
 
+# server.js hosts Socket.IO; `node build` serves the app without live updates
 RUN printf '%s\n' \
     '#!/bin/sh' \
     ': "${DATABASE_URL:?DATABASE_URL must be set}"' \
     'umask 077' \
     'printf "DATABASE_URL=%s\n" "$DATABASE_URL" > /tmp/count-collab-cron.env' \
     'crond -l 2' \
-    'exec node build' \
+    'exec node server.js' \
     > /usr/local/bin/container-entrypoint \
     && chmod 0755 /usr/local/bin/container-entrypoint
 
