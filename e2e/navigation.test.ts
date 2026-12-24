@@ -40,6 +40,7 @@ test("signed-out visitors get a bottom bar on phones", async ({ page }) => {
     "Home",
     "Browse",
     "",
+    "Activity",
     "Sign in",
   ]);
   await expect(nav.getByRole("link", { name: "Browse" })).toHaveAttribute(
@@ -63,6 +64,30 @@ test("signed-out visitors get a bottom bar on phones", async ({ page }) => {
     .evaluate((footer) => footer.getBoundingClientRect().bottom);
   const bar = await nav.boundingBox();
   expect(footerEnd).toBeLessThanOrEqual((bar?.y ?? 0) + 1);
+});
+
+test("Activity asks signed-out visitors to sign in", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await open(page, "/browse");
+  const activity = mainNav(page).getByRole("link", { name: "Activity" });
+  const signIn = mainNav(page).getByRole("link", { name: "Sign in" });
+  await activity.click();
+
+  await expect(page).toHaveURL("/login?redirectTo=%2Factivity");
+  await expect(
+    page.getByText("Sign in to see activity on your counters."),
+  ).toBeVisible();
+  await expect(activity).toHaveAttribute("aria-current", "page");
+  await expect(signIn).not.toHaveAttribute("aria-current");
+
+  await signIn.click();
+  await expect(page).toHaveURL("/login");
+  await expect(signIn).toHaveAttribute("aria-current", "page");
+  await expect(activity).not.toHaveAttribute("aria-current");
+
+  await activity.click();
+  await expect(activity).toHaveAttribute("aria-current", "page");
+  await expect(signIn).not.toHaveAttribute("aria-current");
 });
 
 test("the create sheet leads signed-out visitors through sign-in", async ({
@@ -115,6 +140,7 @@ test("signed-out visitors get the same areas on desktop", async ({ page }) => {
     await expect(nav.getByRole("link", { name, exact: true })).toBeVisible();
   }
   await expect(nav.getByRole("button", { name: /Theme:/ })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Activity" })).toHaveCount(0);
 });
 
 test("old addresses lead to the new pages", async ({ page }) => {

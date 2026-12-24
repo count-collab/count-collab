@@ -19,6 +19,10 @@
   const { user, invitationCount, onsearch }: Props = $props();
 
   const destinations = $derived(mainDestinations(user !== null));
+  // Only the bottom bar offers Activity to signed-out visitors
+  const after = $derived(
+    destinations.after.filter(({ id }) => user || id !== "activity"),
+  );
 
   function current(destination: (typeof destinations.before)[number]) {
     return isCurrentDestination(destination, page.url.pathname)
@@ -76,7 +80,7 @@
           Create
         </a>
 
-        {#each destinations.after as destination (destination.id)}
+        {#each after as destination (destination.id)}
           {#if destination.id === "activity"}
             <div class="relative">
               <a

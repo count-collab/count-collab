@@ -7,7 +7,7 @@ Let people reach the main areas of Count Collab quickly on any screen size.
 ## Requirements
 
 ### Requirement: Bottom bar on small screens
-On screens narrower than 768 pixels, the system SHALL show a fixed bottom bar on every app page, including counter pages. It SHALL show signed-in users Home, Browse, Create, Activity and Me, and signed-out visitors Home, Browse, Create and Sign in. Create SHALL stand out visually. The burger menu SHALL be removed.
+On screens narrower than 768 pixels, the system SHALL show a fixed bottom bar on every app page, including counter pages. It SHALL show signed-in users Home, Browse, Create, Activity and Me, and signed-out visitors Home, Browse, Create, Activity and Sign in. Create SHALL stand out visually. The burger menu SHALL be removed.
 
 #### Scenario: Signed-in user on a phone
 - **WHEN** a signed-in user opens an app page on a phone
@@ -15,7 +15,7 @@ On screens narrower than 768 pixels, the system SHALL show a fixed bottom bar on
 
 #### Scenario: Signed-out visitor opens a shared counter
 - **WHEN** a signed-out visitor opens a counter on a phone
-- **THEN** Home, Browse, Create and Sign in are visible
+- **THEN** Home, Browse, Create, Activity and Sign in are visible
 
 #### Scenario: Content is not covered
 - **WHEN** a user scrolls to the end of a page
@@ -46,6 +46,10 @@ The navigation SHALL mark the current area visually and for assistive technology
 #### Scenario: Browse is open
 - **WHEN** a user is on Browse
 - **THEN** Browse is marked as the current page
+
+#### Scenario: Signed-out visitor opens Activity on a phone
+- **WHEN** a signed-out visitor chooses Activity in the bottom bar
+- **THEN** Activity is marked on the sign-in page, and Sign in is not
 
 ### Requirement: Create sheet
 On small screens, Create SHALL open a sheet with Counter, Dashboard and Team, each with a short description.

@@ -2,6 +2,7 @@
   import { page } from "$app/state";
   import InvitationHint from "$lib/components/InvitationHint.svelte";
   import {
+    bottomBarPath,
     type Destination,
     destinationLabel,
     isCurrentDestination,
@@ -18,6 +19,7 @@
   const { isSignedIn, invitationCount, oncreate }: Props = $props();
 
   const destinations = $derived(mainDestinations(isSignedIn));
+  const currentPath = $derived(bottomBarPath(page.url));
 </script>
 
 {#snippet item(destination: Destination)}
@@ -25,7 +27,7 @@
     <a
       href={destination.href}
       aria-label={destinationLabel(destination, invitationCount)}
-      aria-current={isCurrentDestination(destination, page.url.pathname)
+      aria-current={isCurrentDestination(destination, currentPath)
         ? "page"
         : undefined}
       class="flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-slate-500 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 aria-[current=page]:text-blue-600 dark:text-slate-400 dark:aria-[current=page]:text-blue-400"
