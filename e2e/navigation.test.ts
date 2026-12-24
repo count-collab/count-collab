@@ -69,6 +69,10 @@ test("signed-out visitors get a bottom bar on phones", async ({ page }) => {
     .evaluate((footer) => footer.getBoundingClientRect().bottom);
   const bar = await nav.boundingBox();
   expect(footerEnd).toBeLessThanOrEqual((bar?.y ?? 0) + 1);
+
+  // Marketing pages keep the full footer
+  await open(page, "/features");
+  await expect(footer.getByRole("link", { name: "Features" })).toBeVisible();
 });
 
 test("Activity asks signed-out visitors to sign in", async ({ page }) => {
