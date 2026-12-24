@@ -599,11 +599,11 @@ test("move: owners move a counter from its page, admins don't get the option", a
     adminPage.getByRole("button", { name: "Edit", exact: true }),
   ).toBeVisible();
   await expect(
-    adminPage.getByRole("button", { name: "Move to team" }),
+    adminPage.getByRole("button", { name: /^Move/ }),
   ).toHaveCount(0);
 
   await page.getByRole("button", { name: "Counter actions" }).click();
-  await page.getByRole("button", { name: "Move to team" }).click();
+  await page.getByRole("button", { name: "Move to…" }).click();
   const back = page.getByRole("dialog", { name: "Move counter" });
   await expect(back).toContainText("The current link stops working");
   await expect(back.getByRole("radio", { name: /^Personal/ })).toBeChecked();

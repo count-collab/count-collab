@@ -521,9 +521,27 @@ describe("Counter detail page", () => {
       await fireEvent.click(
         screen.getByRole("button", { name: "Counter actions" }),
       );
-      expect(
-        screen.queryByRole("button", { name: "Move to team" }),
-      ).toBeNull();
+      expect(screen.queryByRole("button", { name: /^Move/ })).toBeNull();
+    });
+
+    it("does not call moving a team counter a move to team", async () => {
+      render(Page, {
+        props: {
+          data: makePageData({
+            canTransfer: true,
+            transferTargets: [],
+            team,
+            teamRole: "owner",
+          }) as never,
+        },
+      });
+
+      await fireEvent.click(
+        screen.getByRole("button", { name: "Counter actions" }),
+      );
+      await fireEvent.click(screen.getByRole("button", { name: "Move to…" }));
+
+      screen.getByRole("dialog", { name: "Move counter" });
     });
   });
 });

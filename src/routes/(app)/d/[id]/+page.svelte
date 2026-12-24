@@ -602,7 +602,7 @@ import { browser } from "$app/environment";
                     name="swap-horizontal-outline"
                     style="font-size: 16px;"
                   ></ion-icon>
-                  Move to team
+                  {data.team ? "Move to…" : "Move to team"}
                 </button>
               {/if}
               {#if canLeave}
