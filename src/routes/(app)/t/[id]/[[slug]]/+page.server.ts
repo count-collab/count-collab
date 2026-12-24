@@ -1,5 +1,6 @@
 import { error, redirect } from "@sveltejs/kit";
 import { slugify } from "$lib/counter";
+import { withCountPermission } from "$lib/server/collection";
 import { getTeamInvitations } from "$lib/server/invitations";
 import { logger } from "$lib/server/logger";
 import {
@@ -60,6 +61,11 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
     ]);
 
   const invitations = canManage ? await getTeamInvitations(team.id) : [];
+  const counters = await withCountPermission(
+    userId,
+    team.id,
+    resources.counters,
+  );
   const { joinToken, joinRole, ...teamData } = team;
 
   return {
@@ -67,7 +73,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
     role,
     members,
     invitations,
-    resources,
+    resources: { ...resources, counters },
     canManage,
     canDelete,
     canEditResources,

@@ -69,7 +69,8 @@
           counters, a valid share-token link grants access to view and change
           the count, even without signing in. Forwarding it grants the same
           access, not permission to edit settings or manage members.
-          Regenerating the link invalidates the old link and removes followers;
+          Resetting the link invalidates the old link and removes the counter
+          from the lists of people who saved it;
           separately granted counter or team membership access is unchanged.
         </p>
       </div>

@@ -15,7 +15,6 @@ import {
 import { db } from "$lib/db";
 import type {
   Dashboard,
-  DashboardMemberRole,
   DashboardVisibilityMode,
   NewDashboard,
   PublicDashboard,
@@ -26,10 +25,8 @@ import {
   dashboardMembers,
   dashboards as dashboardsTable,
   teamMembers,
-  teams,
   users,
 } from "$lib/db/schema";
-import { mapTeamRoleToDashboardRole, maxDashboardRole } from "$lib/roles";
 import { type DashboardSearchResult, SEARCH_LIMIT } from "$lib/search";
 import { escapeLikePattern, generateShareToken } from "$lib/server/crypto";
 import { refitDashboardItems } from "$lib/server/dashboard-items";
@@ -37,7 +34,6 @@ import { logEvent } from "$lib/server/events";
 import { removeDashboardFollowers } from "$lib/server/followers";
 import { logger } from "$lib/server/logger";
 import {
-  publicDashboardColumns,
   withoutShareToken,
 } from "$lib/server/public-columns";
 
@@ -338,8 +334,6 @@ export async function listPublicDashboards(
   };
 }
 
-export type UserDashboard = PublicDashboard & { teamName: string | null };
-
 /** Team-owned dashboards are never personally owned, even by their creator. */
 function personallyOwnedDashboard(userId: string) {
   return and(
@@ -417,47 +411,6 @@ export async function searchDashboards(
     .limit(SEARCH_LIMIT);
 }
 
-/**
- * Get all dashboards the user owns personally, is a direct member of, or can access through a team.
- * Personally owned dashboards come first.
- */
-export async function getUserDashboards(
-  userId: string,
-  limit?: number,
-  offset = 0,
-): Promise<{ items: UserDashboard[]; total: number }> {
-  const whereClause = or(
-    personallyOwnedDashboard(userId),
-    isNotNull(dashboardMembers.userId),
-    isNotNull(teamMembers.userId),
-  );
-
-  const itemsQuery = db
-    .select({ ...publicDashboardColumns, teamName: teams.name })
-    .from(dashboardsTable)
-    .leftJoin(dashboardMembers, directDashboardMemberJoin(userId))
-    .leftJoin(teamMembers, dashboardTeamMemberJoin(userId))
-    .leftJoin(teams, eq(teams.id, dashboardsTable.teamId))
-    .where(whereClause)
-    .orderBy(
-      sql`CASE WHEN ${dashboardsTable.ownerId} = ${userId} AND ${dashboardsTable.teamId} IS NULL THEN 0 ELSE 1 END`,
-      desc(dashboardsTable.updatedAt),
-    )
-    .$dynamic();
-
-  const [items, [{ total }]] = await Promise.all([
-    limit !== undefined ? itemsQuery.limit(limit).offset(offset) : itemsQuery,
-    db
-      .select({ total: countFn() })
-      .from(dashboardsTable)
-      .leftJoin(dashboardMembers, directDashboardMemberJoin(userId))
-      .leftJoin(teamMembers, dashboardTeamMemberJoin(userId))
-      .where(whereClause),
-  ]);
-
-  return { items, total: Number(total) };
-}
-
 export async function listAllDashboards(
   limit = 50,
   query?: string,
@@ -516,83 +469,3 @@ export async function listAllDashboards(
   return { items, total: Number(total) };
 }
 
-/**
- * Get only dashboards owned personally by a user (excludes team dashboards).
- */
-export async function getOwnedDashboards(
-  userId: string,
-  limit?: number,
-  offset = 0,
-): Promise<{ items: PublicDashboard[]; total: number }> {
-  const whereClause = personallyOwnedDashboard(userId);
-
-  const [rows, [{ total }]] = await Promise.all([
-    db
-      .select(publicDashboardColumns)
-      .from(dashboardsTable)
-      .where(whereClause)
-      .orderBy(desc(dashboardsTable.updatedAt))
-      .limit(limit ?? 1000)
-      .offset(offset),
-    db.select({ total: countFn() }).from(dashboardsTable).where(whereClause),
-  ]);
-
-  return { items: rows, total: Number(total) };
-}
-
-export type SharedDashboard = UserDashboard & {
-  memberRole: DashboardMemberRole;
-};
-
-/**
- * Get dashboards the user can access via direct membership or a team, excluding personally owned ones.
- * memberRole is the effective role (highest of direct and team-derived role).
- */
-export async function getSharedDashboards(
-  userId: string,
-  limit?: number,
-  offset = 0,
-): Promise<{ items: SharedDashboard[]; total: number }> {
-  const baseCondition = and(
-    or(isNotNull(dashboardMembers.userId), isNotNull(teamMembers.userId)),
-    or(
-      isNotNull(dashboardsTable.teamId),
-      sql`${dashboardsTable.ownerId} IS DISTINCT FROM ${userId}`,
-    ),
-  );
-
-  const [rows, [{ total }]] = await Promise.all([
-    db
-      .select({
-        ...publicDashboardColumns,
-        teamName: teams.name,
-        directRole: dashboardMembers.role,
-        teamRole: teamMembers.role,
-      })
-      .from(dashboardsTable)
-      .leftJoin(dashboardMembers, directDashboardMemberJoin(userId))
-      .leftJoin(teamMembers, dashboardTeamMemberJoin(userId))
-      .leftJoin(teams, eq(teams.id, dashboardsTable.teamId))
-      .where(baseCondition)
-      .orderBy(desc(dashboardsTable.updatedAt))
-      .limit(limit ?? 1000)
-      .offset(offset),
-    db
-      .select({ total: countFn() })
-      .from(dashboardsTable)
-      .leftJoin(dashboardMembers, directDashboardMemberJoin(userId))
-      .leftJoin(teamMembers, dashboardTeamMemberJoin(userId))
-      .where(baseCondition),
-  ]);
-
-  const items = rows.map(({ directRole, teamRole, ...dashboard }) => ({
-    ...dashboard,
-    memberRole:
-      maxDashboardRole(
-        directRole,
-        teamRole ? mapTeamRoleToDashboardRole(teamRole) : null,
-      ) ?? "viewer",
-  }));
-
-  return { items, total: Number(total) };
-}

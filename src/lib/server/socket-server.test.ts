@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { readFileSync } from "node:fs";
 import { createServer, type Server as HttpServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import type { Server as SocketServer } from "socket.io";
@@ -476,5 +477,16 @@ describe("socket server", () => {
       await expect(subscribe(a, { type: "feed" })).resolves.toEqual({ ok: false });
       await expect(subscribe(b, { type: "feed" })).resolves.toEqual({ ok: true });
     });
+  });
+});
+
+// `node build` serves every page but has no Socket.IO, so live updates fail silently
+describe("container startup", () => {
+  it("ships and starts server.js", () => {
+    const dockerfile = readFileSync("Dockerfile", "utf8");
+    const runtime = dockerfile.slice(dockerfile.lastIndexOf("\nFROM "));
+
+    expect(runtime).toMatch(/^COPY .*\bserver\.js\b/m);
+    expect(runtime).toContain("exec node server.js");
   });
 });

@@ -227,9 +227,66 @@ describe("Counter detail page", () => {
     });
 
     await fireEvent.click(screen.getByRole("button", { name: "Share" }));
+    await fireEvent.click(
+      screen.getByRole("button", { name: "People with access" }),
+    );
 
+    expect(screen.queryByRole("dialog", { name: "Share counter" })).toBeNull();
     expect(screen.getByText("alice")).toBeTruthy();
     expect(screen.getAllByText("Incrementer").length).toBeGreaterThan(0);
+  });
+
+  it("lets visitors without a role share, but not manage people", async () => {
+    render(Page, { props: { data: makePageData() as never } });
+
+    await fireEvent.click(screen.getByRole("button", { name: "Share" }));
+
+    expect(screen.getByText("Anyone can view and count.")).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: "People with access" }),
+    ).toBeNull();
+  });
+
+  it.each([
+    ["tok123", "?token=tok123", /Anyone with this link can view and count/],
+    [null, "", /only works for people who already have access/],
+  ])("shares a private link with token %s", async (shareToken, query, text) => {
+    const counter = { ...makePageData().counter, visibilityMode: "private" };
+    render(Page, {
+      props: {
+        data: makePageData({ counter, shareToken, isMember: true }) as never,
+      },
+    });
+
+    await fireEvent.click(screen.getByRole("button", { name: "Share" }));
+
+    expect(screen.getByTestId("share-url").textContent?.trim()).toBe(
+      `/c/test-counter-id/test-counter${query}`,
+    );
+    expect(screen.getByText(text)).toBeTruthy();
+  });
+
+  it("offers Leave to direct members only", async () => {
+    const session = { user: { id: "user-2" } };
+    const { unmount } = render(Page, {
+      props: {
+        data: makePageData({ session, isMember: true }) as never,
+      },
+    });
+    expect(screen.queryByRole("button", { name: "Leave" })).toBeNull();
+    unmount();
+
+    render(Page, {
+      props: {
+        data: makePageData({
+          session,
+          isMember: true,
+          isDirectMember: true,
+        }) as never,
+      },
+    });
+    await fireEvent.click(screen.getByRole("button", { name: "Leave" }));
+    expect(screen.getByRole("dialog", { name: "Leave counter?" })).toBeTruthy();
   });
 
   it("closes the share modal when Escape is pressed", async () => {
@@ -239,11 +296,11 @@ describe("Counter detail page", () => {
 
     await fireEvent.click(screen.getByRole("button", { name: "Share" }));
 
-    expect(screen.getByRole("dialog", { name: "Sharing" })).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "Share counter" })).toBeTruthy();
 
     await fireEvent.keyDown(window, { key: "Escape" });
 
-    expect(screen.queryByRole("dialog", { name: "Sharing" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Share counter" })).toBeNull();
   });
 
   it("closes the delete confirmation modal when Escape is pressed", async () => {
@@ -401,67 +458,35 @@ describe("Counter detail page", () => {
       expect(screen.queryByRole("link", { name: "Alpha" })).toBeNull();
     });
 
-    it("shows the Ownership section in settings when the user can transfer", async () => {
+    it("offers moving a personal counter to a team in the page actions", async () => {
       render(Page, {
         props: {
           data: makePageData({
-            canEdit: true,
             canTransfer: true,
-            goals: [],
-            transferTargets: [{ id: "team-2", name: "Beta" }],
+            transferTargets: [{ id: "team-2", name: "Beta", role: "editor" }],
           }) as never,
         },
       });
 
-      await fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+      await fireEvent.click(screen.getByRole("button", { name: "Move" }));
 
-      expect(screen.getByRole("heading", { name: "Ownership" })).toBeTruthy();
-      expect(screen.getByRole("option", { name: "Beta" })).toBeTruthy();
-      expect(
-        screen.queryByRole("option", { name: "Personal (me)" }),
-      ).toBeNull();
-      expect(screen.getByRole("button", { name: "Transfer" })).toBeTruthy();
+      const dialog = screen.getByRole("dialog", { name: "Move to team" });
+      expect(dialog.textContent).toContain("Beta");
     });
 
-    it("offers moving a team counter back to personal ownership", async () => {
-      render(Page, {
-        props: {
-          data: makePageData({
-            canEdit: true,
-            canTransfer: true,
-            goals: [],
-            team,
-            teamRole: "admin",
-            transferTargets: [],
-          }) as never,
-        },
-      });
-
-      await fireEvent.click(screen.getByRole("button", { name: "Edit" }));
-
-      expect(
-        screen.getByRole("option", { name: "Personal (me)" }),
-      ).toBeTruthy();
-    });
-
-    it("hides the Ownership section when the user cannot transfer", async () => {
+    it("offers no move without permission", () => {
       render(Page, {
         props: {
           data: makePageData({
             canEdit: true,
             canTransfer: false,
-            goals: [],
-            transferTargets: [],
+            team,
+            teamRole: "admin",
           }) as never,
         },
       });
 
-      await fireEvent.click(screen.getByRole("button", { name: "Edit" }));
-
-      expect(
-        screen.getByRole("dialog", { name: "Counter Settings" }),
-      ).toBeTruthy();
-      expect(screen.queryByRole("heading", { name: "Ownership" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Move" })).toBeNull();
     });
   });
 });

@@ -26,6 +26,10 @@ vi.mock("$lib/server/teams", () => ({
 vi.mock("$lib/server/team-members", () => ({
   getTeamMembers: mocks.getTeamMembers,
 }));
+vi.mock("$lib/server/collection", () => ({
+  withCountPermission: async (_user: string, _team: string, items: object[]) =>
+    items.map((item) => ({ ...item, canCount: false })),
+}));
 vi.mock("$lib/server/invitations", () => ({
   getTeamInvitations: mocks.getTeamInvitations,
 }));

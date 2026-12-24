@@ -12,24 +12,21 @@ import SharingOverlay from "./SharingOverlay.svelte";
 const fetchMock = vi.fn();
 vi.stubGlobal("fetch", fetchMock);
 
-function renderOverlay(type: "counter" | "dashboard" = "counter") {
+function renderOverlay(
+  type: "counter" | "dashboard" = "counter",
+  visibilityMode: "public" | "private" = "public",
+) {
   const onupdate = vi.fn();
   render(SharingOverlay, {
     props: {
       open: true,
       type,
       entityId: "e-1",
-      entityTitle: "Coffee",
-      shareUrl: "http://localhost/c/e-1",
-      shareToken: null,
-      visibilityMode: "public",
+      visibilityMode,
       members: [
         { id: 1, userId: "u-2", role: "viewer", username: "bob", image: null },
       ],
       invitations: [],
-      canManage: true,
-      isDirectMember: false,
-      currentUserId: "u-1",
       onupdate,
     } as never,
   });
@@ -99,7 +96,7 @@ describe("SharingOverlay member roles", () => {
         screen.queryByRole("dialog", { name: "Change role for bob" }),
       ).toBeNull(),
     );
-    expect(screen.getByRole("dialog", { name: "Sharing" })).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "People with access" })).toBeTruthy();
   });
 
   it("shows an error and stays open when the update fails", async () => {
@@ -123,9 +120,6 @@ describe("SharingOverlay member roles", () => {
         open: true,
         type: "counter",
         entityId: "e-1",
-        entityTitle: "Coffee",
-        shareUrl: "http://localhost/c/e-1",
-        shareToken: null,
         visibilityMode: "public",
         members: [],
         invitations: [
@@ -139,9 +133,6 @@ describe("SharingOverlay member roles", () => {
             createdAt: new Date(),
           },
         ],
-        canManage: true,
-        isDirectMember: false,
-        currentUserId: "u-1",
         onupdate,
       } as never,
     });
@@ -168,6 +159,72 @@ describe("SharingOverlay member roles", () => {
     expect(
       screen.queryByRole("dialog", { name: "Change role for bob" }),
     ).toBeNull();
-    expect(screen.getByRole("dialog", { name: "Sharing" })).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "People with access" })).toBeTruthy();
+  });
+});
+
+describe("SharingOverlay private link", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  const resetButton = () => screen.getByRole("button", { name: "Reset link" });
+
+  it("offers no reset for public resources", () => {
+    renderOverlay("counter", "public");
+    expect(screen.queryByRole("button", { name: "Reset link" })).toBeNull();
+  });
+
+  it.each(["counter", "dashboard"] as const)(
+    "resets the private link of a %s after confirming",
+    async (type) => {
+      fetchMock.mockResolvedValue({ ok: true, json: async () => ({}) });
+      const { onupdate } = renderOverlay(type, "private");
+
+      await fireEvent.click(resetButton());
+      expect(fetchMock).not.toHaveBeenCalled();
+      const dialog = screen.getByRole("dialog", {
+        name: "Reset private link?",
+      });
+      expect(dialog.textContent).toContain(`people who saved this ${type}`);
+      await fireEvent.click(
+        within(dialog).getByRole("button", { name: "Reset link" }),
+      );
+
+      await waitFor(() => expect(onupdate).toHaveBeenCalled());
+      expect(fetchMock).toHaveBeenCalledWith(
+        `/api/${type}s/e-1/share-token/regenerate`,
+        { method: "POST" },
+      );
+      expect(await screen.findByText(/Link reset/)).toBeTruthy();
+    },
+  );
+
+  it("keeps the confirmation open and explains a failed reset", async () => {
+    fetchMock.mockResolvedValue({
+      ok: false,
+      json: async () => ({ message: "Counter not found" }),
+    });
+    const { onupdate } = renderOverlay("counter", "private");
+    await fireEvent.click(resetButton());
+    const dialog = screen.getByRole("dialog", { name: "Reset private link?" });
+    await fireEvent.click(
+      within(dialog).getByRole("button", { name: "Reset link" }),
+    );
+
+    expect(await within(dialog).findByText("Counter not found")).toBeTruthy();
+    expect(onupdate).not.toHaveBeenCalled();
+  });
+
+  it("points to resetting the link after removing a member", async () => {
+    fetchMock.mockResolvedValue({ ok: true, json: async () => ({}) });
+    renderOverlay("counter", "private");
+    await fireEvent.click(screen.getByRole("button", { name: "Remove bob" }));
+
+    expect(await screen.findByText(/may still have the link/)).toBeTruthy();
   });
 });

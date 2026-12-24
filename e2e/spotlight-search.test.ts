@@ -210,7 +210,7 @@ test("anonymous search returns only public resources and opens a counter", async
   ).toBe(true);
 
   const page = await context.newPage();
-  await page.goto("/counters");
+  await page.goto("/browse");
   await page.locator("#svelte-announcer").waitFor({ state: "attached" });
   await page
     .getByRole("button", { name: "Search counters and dashboards" })
@@ -245,7 +245,7 @@ test("searches owned, invited, team, and public counters with values and opens a
   const { counterRows } = await seed();
   context = await newAuthedContext(browser, viewer);
   const page = await context.newPage();
-  await page.goto("/my");
+  await page.goto("/me");
   await page.locator("#svelte-announcer").waitFor({ state: "attached" });
   await page
     .getByRole("button", { name: "Search counters and dashboards" })
@@ -300,7 +300,7 @@ test("keeps existing results visible while refreshing a query", async ({
   });
 
   try {
-    await page.goto("/my");
+    await page.goto("/me");
     await page.locator("#svelte-announcer").waitFor({ state: "attached" });
     await page
       .getByRole("button", { name: "Search counters and dashboards" })
@@ -338,7 +338,7 @@ test("opens with the shortcut, searches dashboards with counts, and navigates", 
   const { dashboardRows } = await seed();
   context = await newAuthedContext(browser, viewer);
   const page = await context.newPage();
-  await page.goto("/my");
+  await page.goto("/me");
   await page.locator("#svelte-announcer").waitFor({ state: "attached" });
   const isMac = await page.evaluate(() =>
     /Mac|iPhone|iPad/.test(navigator.platform),
@@ -403,14 +403,14 @@ test("API bounds results, does not duplicate accessible public items, and filter
   ).toBe(false);
 });
 
-test("search is accessible from the floating mobile button", async ({
+test("search opens from the top bar on phones", async ({
   browser,
 }) => {
   await seed();
   context = await newAuthedContext(browser, viewer);
   const page = await context.newPage();
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto("/my");
+  await page.goto("/me");
   await page.locator("#svelte-announcer").waitFor({ state: "attached" });
   await page
     .getByRole("button", { name: "Search counters and dashboards" })
@@ -429,21 +429,17 @@ test("search is accessible from the floating mobile button", async ({
   ).toBeFocused();
 });
 
-for (const viewport of [
-  { width: 375, height: 812 },
-  { width: 1280, height: 800 },
-]) {
-  test(`search launcher stays bottom-right at ${viewport.width}px`, async ({
-    browser,
+test("search launcher stays bottom-right on large screens", async ({
+  browser,
   }) => {
     context = await newAuthedContext(browser, viewer);
     const page = await context.newPage();
-    await page.setViewportSize(viewport);
-    await page.goto("/my");
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/me");
     await page.locator("#svelte-announcer").waitFor({ state: "attached" });
-    const trigger = page.locator(
-      'button[aria-label="Search counters and dashboards"]',
-    );
+    const trigger = page
+      .locator('button[aria-label="Search counters and dashboards"]')
+      .filter({ visible: true });
     await expect(
       page
         .getByRole("navigation", { name: "Main navigation" })
@@ -468,7 +464,6 @@ for (const viewport of [
     expect(position.right).toBeLessThan(32);
     expect(position.bottom).toBeLessThan(32);
 
-    if (viewport.width > 500) {
       await trigger.hover();
       await expect(label.locator("..")).toHaveCSS("opacity", "1");
       await expect(trigger).toHaveCSS("width", "160px");
@@ -477,7 +472,6 @@ for (const viewport of [
       await expect(trigger).toHaveCSS("width", "48px");
       await trigger.focus();
       await expect(trigger).toHaveCSS("width", "160px");
-    }
 
     await trigger.click();
     await expect(trigger).toHaveAttribute("aria-hidden", "true");
@@ -487,5 +481,4 @@ for (const viewport of [
       .getByRole("button", { name: "Close" })
       .click();
     await expect(trigger).toBeFocused();
-  });
-}
+});

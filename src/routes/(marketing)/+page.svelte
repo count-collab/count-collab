@@ -1,6 +1,5 @@
 <script lang="ts">
   import { browser } from "$app/environment";
-  import { invalidate } from "$app/navigation";
   import FaqAccordion from "$lib/components/FaqAccordion.svelte";
   import LandingCountingStory from "$lib/components/LandingCountingStory.svelte";
   import MetaTags from "$lib/components/MetaTags.svelte";
@@ -13,6 +12,7 @@
     onStatsUpdated,
   } from "$lib/stores/counters";
   import { subscribeRoom } from "$lib/stores/socket";
+  import { refreshLive } from "$lib/utils/live-refresh";
   import type { PageData } from "./$types";
 
   const { data }: { data: PageData } = $props();
@@ -60,11 +60,11 @@
 
     const leaveFeed = subscribeRoom("feed");
     const unsubUpdate = onCounterUpdated(() => {
-      invalidate("marketing:homepage-stats");
+      refreshLive("marketing:homepage-stats");
     });
 
     const unsubCreated = onCounterCreated(() => {
-      invalidate("marketing:homepage-stats");
+      refreshLive("marketing:homepage-stats");
     });
     const unsubStats = onStatsUpdated(() => {
       liveActions += 1;
@@ -188,7 +188,7 @@
         >
       </a>
       <a
-        href="/counters"
+        href="/browse?type=counters"
         class="inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-7 py-3.5 font-semibold text-slate-700 dark:text-slate-300 shadow-sm transition-all hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2"
       >
         Browse Counters
@@ -381,7 +381,7 @@
           >
         </a>
         <a
-          href="/counters"
+          href="/browse?type=counters"
           class="inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-7 py-3.5 font-semibold text-slate-700 dark:text-slate-300 shadow-sm transition-all hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2"
         >
           Browse Counters

@@ -91,10 +91,10 @@ test.describe("Marketing discoverability without JavaScript", () => {
         ],
       },
       {
-        question: "What happens if I regenerate a private counter link?",
+        question: "What happens if I reset a private counter link?",
         explanations: [
           "invalidates the old link",
-          "removes that counter's followers",
+          "removes the counter from the lists of people who saved it",
           "membership remains unchanged",
         ],
       },

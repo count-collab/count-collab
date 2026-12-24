@@ -5,8 +5,6 @@ import type { Counter } from "$lib/db/schema";
 import {
   counterHistory,
   counters as countersTable,
-  teamMembers,
-  teams,
   users,
 } from "$lib/db/schema";
 
@@ -62,9 +60,6 @@ import {
   getCounterStats,
   getGlobalActionCount,
   getOwnedCounterCount,
-  getOwnedCounters,
-  getSharedCounters,
-  getUserCounters,
   incrementCounter,
   listAllCounters,
   listPublicCounters,
@@ -747,158 +742,6 @@ describe("getOwnedCounterCount", () => {
   });
 });
 
-describe("getUserCounters", () => {
-  const itemsFrom = vi.fn();
-  const itemsLeftJoin = vi.fn();
-  const itemsWhere = vi.fn();
-  const itemsOrderBy = vi.fn();
-  const itemsLimit = vi.fn();
-  const itemsOffset = vi.fn();
-  const countFrom = vi.fn();
-  const countLeftJoin = vi.fn();
-  const countWhere = vi.fn();
-
-  function setup(rows: unknown[], total: number) {
-    mockSelect
-      .mockReturnValueOnce({ from: itemsFrom })
-      .mockReturnValueOnce({ from: countFrom });
-    itemsFrom.mockReturnValue({ leftJoin: itemsLeftJoin });
-    itemsLeftJoin.mockReturnValue({
-      leftJoin: itemsLeftJoin,
-      where: itemsWhere,
-    });
-    itemsWhere.mockReturnValue({ orderBy: itemsOrderBy });
-    itemsOrderBy.mockReturnValue({
-      $dynamic: () =>
-        Object.assign(Promise.resolve(rows), { limit: itemsLimit }),
-    });
-    itemsLimit.mockReturnValue({ offset: itemsOffset });
-    itemsOffset.mockResolvedValue(rows);
-    countFrom.mockReturnValue({ leftJoin: countLeftJoin });
-    countLeftJoin.mockReturnValue({
-      leftJoin: countLeftJoin,
-      where: countWhere,
-    });
-    countWhere.mockResolvedValue([{ total }]);
-  }
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  it("includes counters owned by the user's teams with team info", async () => {
-    const personal = { ...makeCounter({ ownerId: "user-1" }), teamName: null };
-    const teamCounter = {
-      ...makeCounter({ ownerId: "user-2", teamId: "team-1" }),
-      teamName: "Alpha",
-    };
-    setup([personal, teamCounter], 2);
-
-    const result = await getUserCounters("user-1");
-
-    expect(result).toEqual({ items: [personal, teamCounter], total: 2 });
-    expect(itemsLeftJoin).toHaveBeenCalledWith(teamMembers, expect.anything());
-    expect(itemsLeftJoin).toHaveBeenCalledWith(teams, expect.anything());
-
-    const where = toSql(itemsWhere.mock.calls[0][0]);
-    expect(where).toContain('"team_members"."user_id" is not null');
-    expect(where).toContain('"counter_members"."user_id" is not null');
-    expect(where).toContain('"counters"."team_id" is null');
-    expect(toSql(countWhere.mock.calls[0][0])).toBe(where);
-  });
-
-  it("paginates in SQL and returns the full total", async () => {
-    setup([{ ...makeCounter(), teamName: null }], 30);
-
-    const result = await getUserCounters("user-1", 12, 24);
-
-    expect(itemsLimit).toHaveBeenCalledWith(12);
-    expect(itemsOffset).toHaveBeenCalledWith(24);
-    expect(result.items).toHaveLength(1);
-    expect(result.total).toBe(30);
-  });
-
-  it("returns all rows when no limit is given", async () => {
-    setup([], 0);
-
-    const result = await getUserCounters("user-1");
-
-    expect(itemsLimit).not.toHaveBeenCalled();
-    expect(result).toEqual({ items: [], total: 0 });
-  });
-});
-
-describe("getSharedCounters", () => {
-  const itemsFrom = vi.fn();
-  const itemsLeftJoin = vi.fn();
-  const itemsWhere = vi.fn();
-  const itemsOrderBy = vi.fn();
-  const itemsLimit = vi.fn();
-  const itemsOffset = vi.fn();
-  const countFrom = vi.fn();
-  const countLeftJoin = vi.fn();
-  const countWhere = vi.fn();
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockSelect
-      .mockReturnValueOnce({ from: itemsFrom })
-      .mockReturnValueOnce({ from: countFrom });
-    itemsFrom.mockReturnValue({ leftJoin: itemsLeftJoin });
-    itemsLeftJoin.mockReturnValue({
-      leftJoin: itemsLeftJoin,
-      where: itemsWhere,
-    });
-    itemsWhere.mockReturnValue({ orderBy: itemsOrderBy });
-    itemsOrderBy.mockReturnValue({ limit: itemsLimit });
-    itemsLimit.mockReturnValue({ offset: itemsOffset });
-    countFrom.mockReturnValue({ leftJoin: countLeftJoin });
-    countLeftJoin.mockReturnValue({
-      leftJoin: countLeftJoin,
-      where: countWhere,
-    });
-  });
-
-  it("returns direct and team counters with the effective member role", async () => {
-    const direct = makeCounter({ ownerId: "user-2" });
-    const team = makeCounter({ ownerId: "user-1", teamId: "team-1" });
-    const both = makeCounter({ teamId: "team-1" });
-    itemsOffset.mockResolvedValue([
-      { ...direct, teamName: null, directRole: "editor", teamRole: null },
-      {
-        ...team,
-        teamName: "Alpha",
-        directRole: null,
-        teamRole: "incrementer",
-      },
-      { ...both, teamName: "Alpha", directRole: "viewer", teamRole: "owner" },
-    ]);
-    countWhere.mockResolvedValue([{ total: 3 }]);
-
-    const result = await getSharedCounters("user-1");
-
-    expect(result.total).toBe(3);
-    expect(result.items).toEqual([
-      { ...direct, teamName: null, memberRole: "editor" },
-      { ...team, teamName: "Alpha", memberRole: "incrementer" },
-      { ...both, teamName: "Alpha", memberRole: "admin" },
-    ]);
-  });
-
-  it("excludes only personally owned counters", async () => {
-    itemsOffset.mockResolvedValue([]);
-    countWhere.mockResolvedValue([{ total: 0 }]);
-
-    await getSharedCounters("user-1", 4);
-
-    const where = toSql(itemsWhere.mock.calls[0][0]);
-    expect(where).toContain('"counters"."team_id" is not null');
-    expect(where).toContain('"counters"."owner_id" IS DISTINCT FROM $1');
-    expect(where).toContain('"team_members"."user_id" is not null');
-    expect(itemsLimit).toHaveBeenCalledWith(4);
-  });
-});
-
 describe("share token exposure", () => {
   const SECRET = "secret-token-value";
 
@@ -966,25 +809,6 @@ describe("share token exposure", () => {
     await listPublicCounters();
 
     expectNoShareToken(mockSelect.mock.calls[1][0]);
-  });
-
-  it("getOwnedCounters selects columns without shareToken", async () => {
-    const offset = vi.fn().mockResolvedValue([]);
-    mockSelect
-      .mockReturnValueOnce({
-        from: () => ({
-          where: () => ({
-            orderBy: () => ({ limit: () => ({ offset }) }),
-          }),
-        }),
-      })
-      .mockReturnValueOnce({
-        from: () => ({ where: vi.fn().mockResolvedValue([{ total: 0 }]) }),
-      });
-
-    await getOwnedCounters("user-1");
-
-    expectNoShareToken(mockSelect.mock.calls[0][0]);
   });
 
   it("listAllCounters strips shareToken from joined rows", async () => {

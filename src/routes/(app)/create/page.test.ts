@@ -319,10 +319,7 @@ describe("Create page", () => {
       expect(card.textContent).toMatch(/3\s+members/);
       expect(card.textContent).toMatch(/2\s+counters/);
       expect(card.textContent).toMatch(/1\s+dashboard\b/);
-      expect(
-        (screen.getByRole("button", { name: "Continue" }) as HTMLButtonElement)
-          .disabled,
-      ).toBe(true);
+      expect(screen.getByText("Who should own your dashboard?")).toBeTruthy();
     });
 
     it("skips type and owner steps when coming from a team page, then submits teamId", async () => {
@@ -423,64 +420,38 @@ describe("Create page", () => {
     });
   });
 
-  describe("continue button", () => {
-    const continueButton = () =>
-      screen.getByRole("button", { name: "Continue" }) as HTMLButtonElement;
-
-    it("is disabled on the type step until a type is picked", () => {
-      renderPage();
-      expect(continueButton().disabled).toBe(true);
-    });
-
-    it("advances from the preselected owner and mode without re-clicking", async () => {
+  describe("step navigation", () => {
+    it("advances when the preselected owner and mode are chosen", async () => {
       renderPage({ teams: [alpha] });
+      expect(screen.queryByRole("button", { name: "Continue" })).toBeNull();
 
       await fireEvent.click(screen.getByRole("button", { name: /^Counter/ }));
       await waitForStep("Who should own your counter?");
-      expect(continueButton().disabled).toBe(false);
-      await fireEvent.click(continueButton());
+      await fireEvent.click(screen.getByRole("button", { name: /^Me/ }));
 
       await waitForStep(/How should your counter be accessible/);
-      expect(continueButton().disabled).toBe(true);
       await fireEvent.click(screen.getByRole("button", { name: /^Public/ }));
       await waitForStep("How should your counter change?");
-
-      expect(continueButton().disabled).toBe(false);
-      await fireEvent.click(continueButton());
+      await fireEvent.click(
+        screen.getByRole("button", { name: /^Increment only/ }),
+      );
       await waitForStep("Name your counter");
     });
 
-    it("enables on the visibility step when a team preselects private", () => {
-      renderPage({
-        teams: [alpha],
-        preselectedType: "counter",
-        search: `?type=counter&teamId=${alpha.id}`,
-      });
-      expect(continueButton().disabled).toBe(false);
-    });
-
-    it("places Back beside Continue and returns to the previous wizard step", async () => {
+    it("returns to the previous wizard step", async () => {
       renderPage();
 
       await fireEvent.click(screen.getByRole("button", { name: /^Counter/ }));
       await waitForStep(/How should your counter be accessible/);
       await fireEvent.click(screen.getByRole("button", { name: /^Public/ }));
       await waitForStep("How should your counter change?");
-
-      const backButton = screen.getByRole("button", { name: /^Back$/ });
-      const nextButton = continueButton();
-      expect(backButton.parentElement?.firstElementChild).toBe(backButton);
-      expect(backButton.parentElement?.lastElementChild).toBe(nextButton);
-      expect(backButton.querySelector("ion-icon")?.getAttribute("name")).toBe(
-        "arrow-back-outline",
-      );
       expect(
         screen
           .getByRole("progressbar", { name: "Creation progress" })
           .getAttribute("aria-valuetext"),
       ).toBe("Step 3 of 4");
 
-      await fireEvent.click(backButton);
+      await fireEvent.click(screen.getByRole("button", { name: /^Back$/ }));
       await waitForStep(/How should your counter be accessible/);
     });
   });

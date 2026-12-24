@@ -1,30 +1,13 @@
 import { redirect } from "@sveltejs/kit";
-import {
-  getOwnedDashboards,
-  getSharedDashboards,
-} from "$lib/server/dashboards";
-import { getFollowedDashboards } from "$lib/server/followers";
+import { collectionHref } from "$lib/collection";
 import type { PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = async ({ locals }) => {
+  const target = collectionHref("dashboards");
   const session = await locals.auth();
-
-  if (!session?.user?.id) {
-    throw redirect(303, "/login");
+  if (!session?.user) {
+    redirect(303, `/login?redirectTo=${encodeURIComponent(target)}`);
   }
 
-  const userId = session.user.id;
-
-  const [ownedDashboards, sharedDashboards, followedDashboards] =
-    await Promise.all([
-      getOwnedDashboards(userId),
-      getSharedDashboards(userId),
-      getFollowedDashboards(userId),
-    ]);
-
-  return {
-    ownedDashboards,
-    sharedDashboards,
-    followedDashboards,
-  };
+  redirect(307, target);
 };
