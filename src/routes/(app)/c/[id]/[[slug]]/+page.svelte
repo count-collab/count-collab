@@ -482,7 +482,7 @@ import { untrack } from "svelte";
               onclick={closeActionsMenu}
             ></button>
             <div
-              class="absolute right-0 top-full mt-1 z-50 w-44 bg-white rounded-lg shadow-lg border border-slate-200 py-1 sm:left-0 sm:right-auto lg:left-auto lg:right-0 dark:bg-slate-800 dark:shadow-slate-900/50 dark:border-slate-700"
+              class="absolute right-0 top-full mt-1 z-50 w-max min-w-44 whitespace-nowrap bg-white rounded-lg shadow-lg border border-slate-200 py-1 sm:left-0 sm:right-auto lg:left-auto lg:right-0 dark:bg-slate-800 dark:shadow-slate-900/50 dark:border-slate-700"
             >
               {#if canFollow}
                 {#if data.isFollowing}
