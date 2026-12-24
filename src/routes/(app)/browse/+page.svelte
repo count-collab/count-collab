@@ -165,26 +165,26 @@
         {/each}
       </nav>
 
-      {#if data.type === "counters"}
-        <nav
-          aria-label="Sort counters"
-          class="flex items-center gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800"
-        >
-          {#each sortOptions as option (option.value)}
-            <a
-              href={browseHref({ type: "counters", query, sort: option.value })}
-              data-sveltekit-noscroll
-              aria-current={data.sort === option.value ? "true" : undefined}
-              class="rounded-md px-3 py-1.5 text-sm font-medium transition {data.sort ===
-              option.value
-                ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-100'
-                : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'}"
-            >
-              {option.label}
-            </a>
-          {/each}
-        </nav>
-      {/if}
+      <!-- Keeps its space when hidden, so switching type moves nothing -->
+      <nav
+        aria-label="Sort counters"
+        class="flex h-9 items-center gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800"
+        class:invisible={data.type !== "counters"}
+      >
+        {#each sortOptions as option (option.value)}
+          <a
+            href={browseHref({ type: "counters", query, sort: option.value })}
+            data-sveltekit-noscroll
+            aria-current={data.sort === option.value ? "true" : undefined}
+            class="flex h-7 items-center whitespace-nowrap rounded-md px-2 text-sm font-medium transition sm:px-3 {data.sort ===
+            option.value
+              ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-100'
+              : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'}"
+          >
+            {option.label}
+          </a>
+        {/each}
+      </nav>
     </div>
   </header>
 

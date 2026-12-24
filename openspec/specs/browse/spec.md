@@ -32,6 +32,10 @@ The system SHALL offer Popular, Newest and Recently updated when Browse shows co
 - **WHEN** a visitor selects Counters and Newest
 - **THEN** the newest public counters are shown first
 
+#### Scenario: Switch type
+- **WHEN** a visitor switches between All, Counters and Dashboards
+- **THEN** the type filters and the content below the header do not move
+
 ### Requirement: Browse is for viewing
 Browse SHALL NOT show count buttons in its lists.
 

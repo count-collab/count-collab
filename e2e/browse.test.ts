@@ -69,6 +69,42 @@ test("searches public counters and dashboards together", async ({ page }) => {
   }
 });
 
+test("switching type does not move the filters", async ({ page }) => {
+  for (const width of [320, 390, 1200]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/browse");
+    await page.locator("#svelte-announcer").waitFor({ state: "attached" });
+    const main = page.getByRole("main");
+    const chips = main.getByRole("navigation", { name: "Type" });
+    const header = main.locator("header");
+    const initial = {
+      chips: await chips.boundingBox(),
+      header: await header.boundingBox(),
+    };
+
+    for (const type of ["Counters", "Dashboards", "All"]) {
+      const chip = chips.getByRole("link", { name: type });
+      await chip.click();
+      await expect(chip).toHaveAttribute("aria-current", "page");
+      expect({
+        chips: await chips.boundingBox(),
+        header: await header.boundingBox(),
+      }).toEqual(initial);
+
+      const sort = main.getByRole("navigation", { name: "Sort counters" });
+      await expect(sort).toBeVisible({ visible: type === "Counters" });
+      if (type === "Counters" && width === 1200) {
+        const box = await sort.boundingBox();
+        expect(box?.y).toBe(initial.chips?.y);
+        expect(box?.height).toBe(initial.chips?.height);
+      }
+    }
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+  }
+});
+
 test("a live update does not swallow a tap", async ({ browser, page }) => {
   // Someone else, with their own creation limit
   const creator = await createTestUser("live-creator");
