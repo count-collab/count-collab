@@ -37,8 +37,13 @@ describe("collectionLabel", () => {
     ["team", { teamName: "Alpha" }, "Alpha"],
     ["direct invitation", {}, "@anna"],
     ["direct invitation without owner", { ownerUsername: null }, "Shared"],
-    // Without a role the team is not the reason it is listed
-    ["saved team counter", { hasRole: false, teamName: "Alpha" }, "Saved"],
+    ["saved", { hasRole: false }, "@anna"],
+    ["saved team counter", { hasRole: false, teamName: "Alpha" }, "Alpha"],
+    [
+      "saved without owner",
+      { hasRole: false, ownerUsername: null },
+      "Saved",
+    ],
   ])("%s", (_case, overrides, expected) => {
     expect(collectionLabel({ ...access, ...overrides }).text).toBe(expected);
   });

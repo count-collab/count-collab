@@ -26,6 +26,7 @@ import {
 } from "$lib/db/schema";
 import { isTeamRoleAtLeast } from "$lib/roles";
 import { escapeLikePattern } from "$lib/server/crypto";
+import { dashboardCounterCount } from "$lib/server/dashboard-counter-count";
 import { logEvent, logEventInTx } from "$lib/server/events";
 import { logger } from "$lib/server/logger";
 import {
@@ -365,9 +366,10 @@ export async function listEditableTeams(
     .orderBy(asc(teamsTable.name));
 }
 
-export async function getTeamResources(
-  teamId: string,
-): Promise<{ counters: PublicCounter[]; dashboards: PublicDashboard[] }> {
+export async function getTeamResources(teamId: string): Promise<{
+  counters: PublicCounter[];
+  dashboards: (PublicDashboard & { counterCount: number })[];
+}> {
   const [counters, dashboards] = await Promise.all([
     db
       .select(publicCounterColumns)
@@ -376,7 +378,10 @@ export async function getTeamResources(
       .where(eq(countersTable.teamId, teamId as any))
       .orderBy(desc(countersTable.updatedAt)),
     db
-      .select(publicDashboardColumns)
+      .select({
+        ...publicDashboardColumns,
+        counterCount: dashboardCounterCount(),
+      })
       .from(dashboardsTable)
       // biome-ignore lint/suspicious/noExplicitAny: UUID type mismatch
       .where(eq(dashboardsTable.teamId, teamId as any))

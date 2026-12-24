@@ -7,7 +7,7 @@ Let people reach the main areas of Count Collab quickly on any screen size.
 ## Requirements
 
 ### Requirement: Bottom bar on small screens
-On screens narrower than 768 pixels, the system SHALL show a fixed bottom bar on every app page, including counter pages. It SHALL show signed-in users Home, Browse, Create, Activity and Me, and signed-out visitors Home, Browse, Create and Sign in. Create SHALL stand out visually. The burger menu SHALL be removed.
+On screens narrower than 768 pixels, the system SHALL show a fixed bottom bar on every app page, including counter pages. It SHALL show signed-in users Home, Browse, Create, Activity and Me, and signed-out visitors Home, Browse, Create, Activity and Sign in. Create SHALL stand out visually. The burger menu SHALL be removed.
 
 #### Scenario: Signed-in user on a phone
 - **WHEN** a signed-in user opens an app page on a phone
@@ -15,7 +15,7 @@ On screens narrower than 768 pixels, the system SHALL show a fixed bottom bar on
 
 #### Scenario: Signed-out visitor opens a shared counter
 - **WHEN** a signed-out visitor opens a counter on a phone
-- **THEN** Home, Browse, Create and Sign in are visible
+- **THEN** Home, Browse, Create, Activity and Sign in are visible
 
 #### Scenario: Content is not covered
 - **WHEN** a user scrolls to the end of a page
@@ -30,11 +30,15 @@ On screens narrower than 768 pixels, the system SHALL show a fixed bottom bar on
 - **THEN** it covers the bar
 
 ### Requirement: Same structure on large screens
-On screens of at least 768 pixels, the top bar SHALL offer Home, Browse and Create to everyone. It SHALL also offer Activity and Me to signed-in users, and Sign in and the theme button to signed-out visitors.
+On screens of at least 768 pixels, the top bar SHALL offer Home, Browse and Create to everyone. It SHALL also offer Activity and a menu named after the user to signed-in users, and Sign in and the theme button to signed-out visitors. The user menu SHALL contain Profile, which opens Me, Settings, the theme button and Sign out.
 
 #### Scenario: Open Me on desktop
-- **WHEN** a signed-in user chooses their avatar in the top bar
-- **THEN** Me opens
+- **WHEN** a signed-in user opens the user menu in the top bar and chooses Profile
+- **THEN** Me opens and the menu closes
+
+#### Scenario: Change the theme from the user menu
+- **WHEN** a signed-in user chooses the theme button in the user menu
+- **THEN** the theme changes and the menu stays open
 
 ### Requirement: Current area is marked
 The navigation SHALL mark the current area visually and for assistive technology. Each bottom bar item SHALL have a visible name or an accessible name, and a touch area of at least 44 by 44 pixels.
@@ -42,6 +46,10 @@ The navigation SHALL mark the current area visually and for assistive technology
 #### Scenario: Browse is open
 - **WHEN** a user is on Browse
 - **THEN** Browse is marked as the current page
+
+#### Scenario: Signed-out visitor opens Activity on a phone
+- **WHEN** a signed-out visitor chooses Activity in the bottom bar
+- **THEN** Activity is marked on the sign-in page, and Sign in is not
 
 ### Requirement: Create sheet
 On small screens, Create SHALL open a sheet with Counter, Dashboard and Team, each with a short description.

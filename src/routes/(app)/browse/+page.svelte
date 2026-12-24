@@ -7,10 +7,11 @@
     browseHref,
     browseParams,
   } from "$lib/browse";
-  import CounterCard from "$lib/components/CounterCard.svelte";
-  import DashboardCard from "$lib/components/DashboardCard.svelte";
+  import CounterTile from "$lib/components/CounterTile.svelte";
+  import DashboardTile from "$lib/components/DashboardTile.svelte";
   import MetaTags from "$lib/components/MetaTags.svelte";
   import Pagination from "$lib/components/Pagination.svelte";
+  import TileDescription from "$lib/components/TileDescription.svelte";
   import { onCounterCreated, onCounterUpdated } from "$lib/stores/counters";
   import {
     onDashboardCreated,
@@ -121,10 +122,6 @@
 
 <div class="space-y-6">
   <header class="space-y-4">
-    <h1 class="text-3xl font-bold text-slate-900 dark:text-slate-100">
-      Browse
-    </h1>
-
     <div class="relative">
       <label for="browse-search" class="sr-only"
         >Search public counters and dashboards</label
@@ -165,26 +162,26 @@
         {/each}
       </nav>
 
-      {#if data.type === "counters"}
-        <nav
-          aria-label="Sort counters"
-          class="flex items-center gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800"
-        >
-          {#each sortOptions as option (option.value)}
-            <a
-              href={browseHref({ type: "counters", query, sort: option.value })}
-              data-sveltekit-noscroll
-              aria-current={data.sort === option.value ? "true" : undefined}
-              class="rounded-md px-3 py-1.5 text-sm font-medium transition {data.sort ===
-              option.value
-                ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-100'
-                : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'}"
-            >
-              {option.label}
-            </a>
-          {/each}
-        </nav>
-      {/if}
+      <!-- Keeps its space when hidden, so switching type moves nothing -->
+      <nav
+        aria-label="Sort counters"
+        class="flex h-9 items-center gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800"
+        class:invisible={data.type !== "counters"}
+      >
+        {#each sortOptions as option (option.value)}
+          <a
+            href={browseHref({ type: "counters", query, sort: option.value })}
+            data-sveltekit-noscroll
+            aria-current={data.sort === option.value ? "true" : undefined}
+            class="flex h-7 items-center whitespace-nowrap rounded-md px-2 text-sm font-medium transition sm:px-3 {data.sort ===
+            option.value
+              ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-100'
+              : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'}"
+          >
+            {option.label}
+          </a>
+        {/each}
+      </nav>
     </div>
   </header>
 
@@ -222,10 +219,14 @@
         )}
       {/if}
       <div
-        class="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4"
+        class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
       >
         {#each data.counters.items as counter (counter.id)}
-          <CounterCard {counter} />
+          <CounterTile {counter} canCount={false} source="browse">
+            {#snippet details()}
+              <TileDescription description={counter.description} />
+            {/snippet}
+          </CounterTile>
         {/each}
       </div>
     </section>
@@ -246,10 +247,14 @@
         )}
       {/if}
       <div
-        class="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4"
+        class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
       >
         {#each data.dashboards.items as dashboard (dashboard.id)}
-          <DashboardCard {dashboard} />
+          <DashboardTile {dashboard}>
+            {#snippet details()}
+              <TileDescription description={dashboard.description} />
+            {/snippet}
+          </DashboardTile>
         {/each}
       </div>
     </section>

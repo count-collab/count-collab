@@ -59,7 +59,7 @@ Before moving a resource into a team, the system SHALL say that the team will ow
 - **THEN** the confirmation says that the current link stops working and people who saved it lose it
 
 ### Requirement: Teams are easy to discover
-The system SHALL mention teams in member management of personal resources, with a way to move the resource to a team or create one. The footer SHALL link to the public Teams page.
+The system SHALL mention teams in member management of personal resources, with a way to move the resource to a team or create one. The footer SHALL link to the public Teams page, except on app pages on screens narrower than 768 pixels, which show only the legal and version footer.
 
 #### Scenario: Owner manages people
 - **WHEN** the owner of a personal counter opens "People with access"

@@ -252,6 +252,8 @@ test.describe("Tally counter landing page", () => {
 
   test("links from use cases to the tally counter page", async ({ page }) => {
     await page.goto("/use-cases");
+    // The menu button only works once the page is hydrated
+    await page.locator("#svelte-announcer").waitFor({ state: "attached" });
 
     await expect(
       page.getByRole("heading", { name: "Inventory & Stock Tracking" }),

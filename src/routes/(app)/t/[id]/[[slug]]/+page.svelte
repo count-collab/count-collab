@@ -7,7 +7,7 @@
   } from "$app/navigation";
   import { page } from "$app/stores";
   import CounterTile from "$lib/components/CounterTile.svelte";
-  import DashboardCard from "$lib/components/DashboardCard.svelte";
+  import DashboardTile from "$lib/components/DashboardTile.svelte";
   import MetaTags from "$lib/components/MetaTags.svelte";
   import Modal from "$lib/components/Modal.svelte";
   import MoveIntoTeamOverlay from "$lib/components/MoveIntoTeamOverlay.svelte";
@@ -15,6 +15,7 @@
   import RoleDialog from "$lib/components/RoleDialog.svelte";
   import Switch from "$lib/components/Switch.svelte";
   import TeamSettingsOverlay from "$lib/components/TeamSettingsOverlay.svelte";
+  import TileDescription from "$lib/components/TileDescription.svelte";
   import { slugify } from "$lib/counter";
   import type { TeamJoinLinkRole, TeamMemberRole } from "$lib/db/schema";
   import {
@@ -34,7 +35,7 @@
   const joinLinkRoles: TeamJoinLinkRole[] = ["viewer", "incrementer", "editor"];
 
   const selectClass =
-    "h-9 rounded-md border border-slate-300 px-3 text-sm bg-white text-slate-900 focus:border-blue-500 focus:outline-none dark:bg-slate-700 dark:text-slate-100 dark:border-slate-600 dark:focus:border-blue-400";
+    "h-11 md:h-10 rounded-lg border border-slate-300 px-3 text-sm bg-white text-slate-900 focus:border-blue-500 focus:outline-none dark:bg-slate-700 dark:text-slate-100 dark:border-slate-600 dark:focus:border-blue-400";
   const roleBadgeClass = (role: TeamMemberRole) =>
     role === "owner"
       ? "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400"
@@ -407,9 +408,9 @@
               type="button"
               bind:this={settingsButton}
               onclick={() => (showSettings = true)}
-              class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg hover:bg-slate-50 transition inline-flex items-center gap-1.5 dark:border-slate-600 dark:hover:bg-slate-700"
+              class="btn btn-secondary"
             >
-              <ion-icon name="settings-outline" style="font-size: 16px;"
+              <ion-icon name="settings-outline"
               ></ion-icon>
               Settings
             </button>
@@ -419,9 +420,9 @@
               type="button"
               bind:this={leaveButton}
               onclick={openLeaveModal}
-              class="px-3 py-1.5 text-sm border border-red-300 text-red-600 rounded-lg hover:bg-red-50 transition inline-flex items-center gap-1.5 dark:border-red-600 dark:text-red-400 dark:hover:bg-red-900/20"
+              class="btn btn-danger-outline"
             >
-              <ion-icon name="exit-outline" style="font-size: 16px;"
+              <ion-icon name="exit-outline"
               ></ion-icon>
               Leave team
             </button>
@@ -435,9 +436,9 @@
             onclick={() => (showActionsMenu = !showActionsMenu)}
             aria-label="Team actions"
             aria-expanded={showActionsMenu}
-            class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-slate-600 hover:bg-slate-100 transition dark:text-slate-400 dark:hover:bg-slate-800"
+            class="btn btn-ghost btn-icon"
           >
-            <ion-icon name="ellipsis-vertical" style="font-size: 20px;"
+            <ion-icon name="ellipsis-vertical"
             ></ion-icon>
           </button>
           {#if showActionsMenu}
@@ -550,17 +551,17 @@
             <button
               type="button"
               onclick={() => (showMoveOverlay = true)}
-              class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg hover:bg-slate-50 transition inline-flex items-center gap-1.5 dark:border-slate-600 dark:hover:bg-slate-700"
+              class="btn btn-secondary"
             >
-              <ion-icon name="swap-horizontal-outline" style="font-size: 16px;"
+              <ion-icon name="swap-horizontal-outline"
               ></ion-icon>
               Move existing
             </button>
             <a
               href="/create?type=counter&teamId={data.team.id}"
-              class="px-3 py-1.5 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition inline-flex items-center gap-1.5"
+              class="btn btn-primary"
             >
-              <ion-icon name="add-outline" style="font-size: 16px;"></ion-icon>
+              <ion-icon name="add-outline"></ion-icon>
               New counter
             </a>
           </div>
@@ -590,13 +591,7 @@
                   source="team"
                 >
                   {#snippet details()}
-                    {#if counter.description}
-                      <p
-                        class="truncate text-sm text-slate-500 dark:text-slate-400"
-                      >
-                        {counter.description}
-                      </p>
-                    {/if}
+                    <TileDescription description={counter.description} />
                   {/snippet}
                 </CounterTile>
               </li>
@@ -611,17 +606,17 @@
             <button
               type="button"
               onclick={() => (showMoveOverlay = true)}
-              class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg hover:bg-slate-50 transition inline-flex items-center gap-1.5 dark:border-slate-600 dark:hover:bg-slate-700"
+              class="btn btn-secondary"
             >
-              <ion-icon name="swap-horizontal-outline" style="font-size: 16px;"
+              <ion-icon name="swap-horizontal-outline"
               ></ion-icon>
               Move existing
             </button>
             <a
               href="/create?type=dashboard&teamId={data.team.id}"
-              class="px-3 py-1.5 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition inline-flex items-center gap-1.5"
+              class="btn btn-primary"
             >
-              <ion-icon name="add-outline" style="font-size: 16px;"></ion-icon>
+              <ion-icon name="add-outline"></ion-icon>
               New dashboard
             </a>
           </div>
@@ -640,9 +635,15 @@
             </p>
           </div>
         {:else}
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div
+            class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+          >
             {#each data.resources.dashboards as dashboard (dashboard.id)}
-              <DashboardCard {dashboard} />
+              <DashboardTile {dashboard}>
+                {#snippet details()}
+                  <TileDescription description={dashboard.description} />
+                {/snippet}
+              </DashboardTile>
             {/each}
           </div>
         {/if}
@@ -704,7 +705,7 @@
           bind:value={inviteUsername}
           placeholder="username"
           autocomplete="off"
-          class="w-full h-9 rounded-md border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 text-sm focus:border-blue-500 focus:outline-none dark:bg-slate-700 dark:text-slate-100 dark:border-slate-600 dark:placeholder:text-slate-500 dark:focus:border-blue-400"
+          class="w-full h-11 md:h-10 rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 px-3 text-sm focus:border-blue-500 focus:outline-none dark:bg-slate-700 dark:text-slate-100 dark:border-slate-600 dark:placeholder:text-slate-500 dark:focus:border-blue-400"
         />
       </div>
       <div>
@@ -721,7 +722,7 @@
       <button
         type="submit"
         disabled={isInviting || !inviteUsername.trim()}
-        class="h-9 px-4 text-sm bg-blue-600 text-white rounded-md hover:bg-blue-700 transition disabled:opacity-50"
+        class="btn btn-primary"
       >
         Invite
       </button>
@@ -853,17 +854,16 @@
         <button
           type="button"
           onclick={copyJoinLink}
-          class="shrink-0 px-3 py-2 text-sm border border-slate-300 rounded-lg hover:bg-slate-50 transition inline-flex items-center gap-1.5 dark:border-slate-600 dark:hover:bg-slate-700"
+          class="btn btn-secondary shrink-0"
         >
           {#if copySuccess}
             <ion-icon
               name="checkmark-outline"
-              style="font-size: 16px;"
               class="text-green-600 dark:text-green-400"
             ></ion-icon>
             Copied
           {:else}
-            <ion-icon name="copy-outline" style="font-size: 16px;"></ion-icon>
+            <ion-icon name="copy-outline"></ion-icon>
             Copy
           {/if}
         </button>
@@ -891,9 +891,9 @@
           bind:this={resetButton}
           onclick={openResetModal}
           disabled={isUpdatingJoinLink}
-          class="px-3 py-2 text-sm border border-slate-300 rounded-lg hover:bg-slate-50 transition inline-flex items-center gap-1.5 dark:border-slate-600 dark:hover:bg-slate-700 disabled:opacity-50"
+          class="btn btn-secondary"
         >
-          <ion-icon name="refresh-outline" style="font-size: 16px;"></ion-icon>
+          <ion-icon name="refresh-outline"></ion-icon>
           Reset link
         </button>
       </div>
@@ -1061,7 +1061,7 @@
         type="button"
         onclick={handleLeave}
         disabled={isLeaving}
-        class="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-600 focus:ring-offset-2 dark:focus:ring-offset-slate-900 disabled:opacity-50 disabled:cursor-not-allowed"
+        class="btn btn-danger"
       >
         {isLeaving ? "Leaving…" : "Leave team"}
       </button>
@@ -1096,7 +1096,7 @@
         type="button"
         onclick={handleResetLink}
         disabled={isUpdatingJoinLink}
-        class="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-600 focus:ring-offset-2 dark:focus:ring-offset-slate-900 disabled:opacity-50 disabled:cursor-not-allowed"
+        class="btn btn-danger"
       >
         Reset link
       </button>

@@ -29,6 +29,7 @@ import {
 } from "$lib/db/schema";
 import { type DashboardSearchResult, SEARCH_LIMIT } from "$lib/search";
 import { escapeLikePattern, generateShareToken } from "$lib/server/crypto";
+import { dashboardCounterCount } from "$lib/server/dashboard-counter-count";
 import { refitDashboardItems } from "$lib/server/dashboard-items";
 import { logEvent } from "$lib/server/events";
 import { removeDashboardFollowers } from "$lib/server/followers";
@@ -39,6 +40,10 @@ import {
 
 export type DashboardWithFollowerCount = PublicDashboard & {
   followerCount: number;
+};
+
+export type PublicDashboardListItem = DashboardWithFollowerCount & {
+  counterCount: number;
 };
 
 const publicDashboardVisibilityModes: DashboardVisibilityMode[] = ["public"];
@@ -278,7 +283,7 @@ export async function listPublicDashboards(
   limit = 12,
   query?: string,
   offset = 0,
-): Promise<{ items: DashboardWithFollowerCount[]; total: number }> {
+): Promise<{ items: PublicDashboardListItem[]; total: number }> {
   const searchQuery = query?.trim();
   const whereClause = searchQuery
     ? and(
@@ -309,6 +314,7 @@ export async function listPublicDashboards(
         createdAt: dashboardsTable.createdAt,
         updatedAt: dashboardsTable.updatedAt,
         followerCount: sql<number>`coalesce(${followerCountSubquery.followerCount}, 0)`,
+        counterCount: dashboardCounterCount(),
       })
       .from(dashboardsTable)
       .leftJoin(

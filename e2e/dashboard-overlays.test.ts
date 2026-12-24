@@ -242,6 +242,7 @@ test("Dashboard Settings: choosing 3 columns persists and drives the grid", asyn
   const grid = page.locator(".dashboard-grid");
   await expect(grid).toHaveAttribute("style", /--grid-cols: 5;/);
 
+  await page.getByRole("button", { name: "Dashboard actions" }).click();
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   const settings = page.getByRole("dialog", { name: "Dashboard Settings" });
   await expect(settings).toBeVisible();
@@ -280,6 +281,7 @@ test("Dashboard Settings: choosing 3 columns persists and drives the grid", asyn
     .where(eq(dashboards.id, dashboardId));
   expect(stored.gridColumns).toBe(3);
 
+  await page.getByRole("button", { name: "Dashboard actions" }).click();
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   await expect(settings).toBeVisible();
   await expect(three).toHaveAttribute("aria-checked", "true");

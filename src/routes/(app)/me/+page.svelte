@@ -40,16 +40,8 @@
     >
       @{user?.username ?? "me"}
     </h1>
-    <a
-      href="/settings"
-      aria-label="Settings"
-      class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-slate-600 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-slate-400 dark:hover:bg-slate-800"
-    >
-      <ion-icon
-        name="settings-outline"
-        style="font-size: 24px;"
-        aria-hidden="true"
-      ></ion-icon>
+    <a href="/settings" aria-label="Settings" class="btn btn-ghost btn-icon">
+      <ion-icon name="settings-outline" aria-hidden="true"></ion-icon>
     </a>
   </header>
 

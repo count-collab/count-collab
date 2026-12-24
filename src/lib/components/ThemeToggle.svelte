@@ -5,6 +5,13 @@
     getThemePreference,
   } from "$lib/stores/theme.svelte";
 
+  type Props = { class?: string; showLabel?: boolean };
+
+  const {
+    class: className = "btn btn-ghost btn-icon",
+    showLabel = false,
+  }: Props = $props();
+
   const iconName = $derived.by(() => {
     const pref = getThemePreference();
     if (pref === "light") return "sunny-outline";
@@ -26,13 +33,14 @@
 <button
   type="button"
   onclick={cycleTheme}
-  class="inline-flex items-center justify-center w-11 h-11 md:w-9 md:h-9 rounded-lg text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 transition cursor-pointer"
-  title={tooltipLabel}
+  class={className}
+  title={showLabel ? undefined : tooltipLabel}
   aria-label={tooltipLabel}
 >
   <ion-icon
     name={iconName}
-    style="font-size: 20px;"
+    style={showLabel ? "font-size: 18px;" : undefined}
     aria-hidden="true"
   ></ion-icon>
+  {#if showLabel}{tooltipLabel}{/if}
 </button>

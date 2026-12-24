@@ -8,6 +8,11 @@
   let { data } = $props();
 
   let callbackUrl = $derived(safeRedirectPath(data.redirectTo, "/home"));
+  let intro = $derived(
+    data.redirectTo === "/activity"
+      ? "Sign in to see activity on your counters."
+      : "Sign in to create and manage counters.",
+  );
 
   const errorMessages: Record<string, string> = {
     OAuthAccountNotLinked:
@@ -59,7 +64,7 @@
 <div class="max-w-sm mx-auto pt-16 space-y-8">
   <header class="text-center space-y-2">
     <h1 class="text-3xl font-bold text-slate-900 dark:text-slate-100">Sign in</h1>
-    <p class="text-slate-600 dark:text-slate-400">Sign in to create and manage counters.</p>
+    <p class="text-slate-600 dark:text-slate-400">{intro}</p>
   </header>
 
   {#if errorMessage}

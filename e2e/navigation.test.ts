@@ -40,6 +40,7 @@ test("signed-out visitors get a bottom bar on phones", async ({ page }) => {
     "Home",
     "Browse",
     "",
+    "Activity",
     "Sign in",
   ]);
   await expect(nav.getByRole("link", { name: "Browse" })).toHaveAttribute(
@@ -56,6 +57,11 @@ test("signed-out visitors get a bottom bar on phones", async ({ page }) => {
   );
   await expect(page.getByRole("button", { name: /Theme:/ })).toBeVisible();
 
+  // Phones only get the small legal and version footer
+  const footer = page.getByRole("contentinfo");
+  await expect(footer.getByRole("link", { name: "Imprint" })).toBeVisible();
+  await expect(footer.getByRole("link", { name: "Features" })).toBeHidden();
+
   // The end of the page is not covered by the bar
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   const footerEnd = await page
@@ -63,6 +69,34 @@ test("signed-out visitors get a bottom bar on phones", async ({ page }) => {
     .evaluate((footer) => footer.getBoundingClientRect().bottom);
   const bar = await nav.boundingBox();
   expect(footerEnd).toBeLessThanOrEqual((bar?.y ?? 0) + 1);
+
+  // Marketing pages keep the full footer
+  await open(page, "/features");
+  await expect(footer.getByRole("link", { name: "Features" })).toBeVisible();
+});
+
+test("Activity asks signed-out visitors to sign in", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await open(page, "/browse");
+  const activity = mainNav(page).getByRole("link", { name: "Activity" });
+  const signIn = mainNav(page).getByRole("link", { name: "Sign in" });
+  await activity.click();
+
+  await expect(page).toHaveURL("/login?redirectTo=%2Factivity");
+  await expect(
+    page.getByText("Sign in to see activity on your counters."),
+  ).toBeVisible();
+  await expect(activity).toHaveAttribute("aria-current", "page");
+  await expect(signIn).not.toHaveAttribute("aria-current");
+
+  await signIn.click();
+  await expect(page).toHaveURL("/login");
+  await expect(signIn).toHaveAttribute("aria-current", "page");
+  await expect(activity).not.toHaveAttribute("aria-current");
+
+  await activity.click();
+  await expect(activity).toHaveAttribute("aria-current", "page");
+  await expect(signIn).not.toHaveAttribute("aria-current");
 });
 
 test("the create sheet leads signed-out visitors through sign-in", async ({
@@ -115,6 +149,33 @@ test("signed-out visitors get the same areas on desktop", async ({ page }) => {
     await expect(nav.getByRole("link", { name, exact: true })).toBeVisible();
   }
   await expect(nav.getByRole("button", { name: /Theme:/ })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Activity" })).toHaveCount(0);
+});
+
+test("marking the current area does not move the top bar items", async ({
+  page,
+}) => {
+  await page.setViewportSize(DESKTOP);
+  await open(page, "/login");
+  const nav = mainNav(page);
+  const positions = async () => {
+    const boxes = [];
+    for (const name of ["Home", "Browse", "Create"]) {
+      boxes.push(
+        await nav.getByRole("link", { name, exact: true }).boundingBox(),
+      );
+    }
+    return boxes;
+  };
+  const unmarked = await positions();
+
+  for (const name of ["Home", "Browse"]) {
+    const link = nav.getByRole("link", { name, exact: true });
+    await link.click();
+    await expect(link).toHaveAttribute("aria-current", "page");
+    await expect(link).toHaveCSS("font-weight", "600");
+    expect(await positions()).toEqual(unmarked);
+  }
 });
 
 test("old addresses lead to the new pages", async ({ page }) => {
@@ -212,6 +273,42 @@ test.describe("signed-in navigation", () => {
     await deleteUsers([inviter]);
   });
 
+  test("gives the top bar buttons one size", async ({ page }) => {
+    await page.setViewportSize(DESKTOP);
+    await open(page, "/home");
+
+    const sizes = [];
+    const nav = mainNav(page);
+    for (const control of [
+      nav.getByRole("link", { name: "Create", exact: true }),
+      nav.getByRole("link", { name: "Activity", exact: true }),
+      nav.getByRole("button", { name: user.username }),
+    ]) {
+      sizes.push({
+        height: (await control.boundingBox())?.height,
+        iconSize: await control
+          .locator("ion-icon")
+          .first()
+          .evaluate((icon) => getComputedStyle(icon).fontSize),
+        text: await control.evaluate((element) => {
+          const { fontSize, fontWeight } = getComputedStyle(element);
+          return `${fontSize} ${fontWeight}`;
+        }),
+      });
+    }
+
+    expect(sizes[0].height).toBeGreaterThan(0);
+    expect(sizes[1]).toEqual(sizes[0]);
+    expect(sizes[2]).toEqual(sizes[0]);
+
+    const activity = mainNav(page).getByRole("link", {
+      name: "Activity",
+      exact: true,
+    });
+    await expect(activity).toHaveText("");
+    expect((await activity.boundingBox())?.width).toBe(sizes[0].height);
+  });
+
   test("keeps the theme chosen in Settings", async ({ page }) => {
     await page.setViewportSize(PHONE);
     await open(page, "/me");
@@ -260,7 +357,11 @@ test.describe("signed-in navigation", () => {
 
     await page.setViewportSize(DESKTOP);
     await open(page, "/home");
-    await mainNav(page).getByRole("link", { name: "Me", exact: true }).click();
+    await mainNav(page).getByRole("button", { name: user.username }).click();
+    await mainNav(page)
+      .getByRole("link", { name: "Profile", exact: true })
+      .click();
+    await expect(page).toHaveURL("/me");
     await page.getByRole("link", { name: "Admin" }).click();
     await expect(page).toHaveURL("/admin");
   });

@@ -241,9 +241,9 @@
         type="button"
         onclick={() => handleAdd(result)}
         aria-label="Add {result.title}"
-        class="inline-flex shrink-0 items-center gap-1 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-2 dark:focus:ring-offset-slate-900"
+        class="btn btn-primary shrink-0"
       >
-        <ion-icon name="add-outline" aria-hidden="true" style="font-size: 18px;"
+        <ion-icon name="add-outline" aria-hidden="true"
         ></ion-icon>
         Add
       </button>
@@ -358,7 +358,7 @@
       <button
         type="button"
         onclick={() => (open = false)}
-        class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-2 dark:focus:ring-offset-slate-900"
+        class="btn btn-primary"
       >
         Done
       </button>

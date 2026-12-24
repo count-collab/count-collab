@@ -32,9 +32,20 @@ The system SHALL offer Popular, Newest and Recently updated when Browse shows co
 - **WHEN** a visitor selects Counters and Newest
 - **THEN** the newest public counters are shown first
 
+#### Scenario: Switch type
+- **WHEN** a visitor switches between All, Counters and Dashboards
+- **THEN** the type filters and the content below the header do not move
+
 ### Requirement: Browse is for viewing
 Browse SHALL NOT show count buttons in its lists.
 
 #### Scenario: Public counter in the list
 - **WHEN** a visitor sees a counter in Browse
 - **THEN** choosing it opens its page, where it can be changed
+
+### Requirement: Cards look the same as on Home
+Counters and dashboards SHALL use the same card design and size as on Home. In place of Home's label, they SHALL show the description on one line.
+
+#### Scenario: Compare Home and Browse
+- **WHEN** a user sees the same counter on Home and in Browse
+- **THEN** both cards have the same design and size

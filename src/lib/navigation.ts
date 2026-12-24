@@ -46,7 +46,7 @@ export function mainDestinations(isSignedIn: boolean): {
 } {
   return {
     before: [home, browse],
-    after: isSignedIn ? [activity, me] : [login],
+    after: [activity, isSignedIn ? me : login],
   };
 }
 
@@ -57,6 +57,14 @@ export function isCurrentDestination(
   return [destination.href, ...(destination.includes ?? [])].some(
     (path) => pathname === path || pathname.startsWith(`${path}/`),
   );
+}
+
+/** The path the bottom bar marks; signed-out Activity is shown on sign-in. */
+export function bottomBarPath({ pathname, searchParams }: URL): string {
+  return pathname === "/login" &&
+    searchParams.get("redirectTo") === "/activity"
+    ? "/activity"
+    : pathname;
 }
 
 export function formatBadge(count: number): string {

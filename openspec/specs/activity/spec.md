@@ -19,7 +19,7 @@ Activity SHALL show pending invitations above other activity and let users accep
 
 #### Scenario: Signed-out visitor
 - **WHEN** a signed-out visitor opens Activity
-- **THEN** sign-in opens and leads back to Activity
+- **THEN** sign-in opens, says that signing in shows activity on their counters and leads back to Activity
 
 ### Requirement: Show changes by other people
 Activity SHALL show changes from the last 30 days that other people made on counters the user owns or can access directly or through a team, latest first. It SHALL NOT show the user's own changes or changes on counters they only saved.

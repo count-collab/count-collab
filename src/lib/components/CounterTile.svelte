@@ -19,7 +19,7 @@
     };
     canCount: boolean;
     /** Where the tile is shown, for analytics only. */
-    source: "home" | "dashboard" | "team";
+    source: "home" | "browse" | "dashboard" | "team";
     /** Allow a bigger number where the layout has room. */
     large?: boolean;
     /** Turns off the link and counting, e.g. while arranging a dashboard. */

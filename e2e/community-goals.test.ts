@@ -39,8 +39,9 @@ test("a signed-in organizer can follow the guide and set a shared goal", async (
     expect(created.status()).toBe(201);
     counterId = (await created.json()).id;
     await expect(
-      page.getByRole("button", { name: "Edit", exact: true }),
+      page.getByRole("button", { name: "Counter actions" }),
     ).toBeVisible();
+    await page.getByRole("button", { name: "Counter actions" }).click();
     await page.getByRole("button", { name: "Edit", exact: true }).click();
 
     const settings = page.getByRole("dialog", { name: "Counter Settings" });

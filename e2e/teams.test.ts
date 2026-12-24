@@ -594,15 +594,16 @@ test("move: owners move a counter from its page, admins don't get the option", a
   const adminPage = await adminContext.newPage();
   await adminPage.goto(`/c/${counter.id}`);
   await waitForHydration(adminPage);
+  await adminPage.getByRole("button", { name: "Counter actions" }).click();
   await expect(
     adminPage.getByRole("button", { name: "Edit", exact: true }),
   ).toBeVisible();
   await expect(
-    adminPage.getByRole("button", { name: "Move", exact: true }),
+    adminPage.getByRole("button", { name: /^Move/ }),
   ).toHaveCount(0);
 
   await page.getByRole("button", { name: "Counter actions" }).click();
-  await page.getByRole("button", { name: "Move", exact: true }).click();
+  await page.getByRole("button", { name: "Move to…" }).click();
   const back = page.getByRole("dialog", { name: "Move counter" });
   await expect(back).toContainText("The current link stops working");
   await expect(back.getByRole("radio", { name: /^Personal/ })).toBeChecked();

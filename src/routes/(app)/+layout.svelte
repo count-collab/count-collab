@@ -117,7 +117,11 @@
   {@render children()}
 </main>
 
-<SiteFooter version={data.buildInfo.version} commit={data.buildInfo.commit} />
+<SiteFooter
+  version={data.buildInfo.version}
+  commit={data.buildInfo.commit}
+  compactOnMobile
+/>
 
 <!-- Keeps the end of the page clear of the fixed bottom bar -->
 <div

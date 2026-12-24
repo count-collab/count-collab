@@ -1,8 +1,9 @@
 <script lang="ts">
   
   import posthog from "posthog-js";
-import { untrack } from "svelte";
-  import { fade } from "svelte/transition";
+  import { untrack } from "svelte";
+  import { prefersReducedMotion } from "svelte/motion";
+  import { fade, fly } from "svelte/transition";
   import { browser } from "$app/environment";
   import { goto, invalidate } from "$app/navigation";
   import CounterBadges from "$lib/components/CounterBadges.svelte";
@@ -141,6 +142,13 @@ import { untrack } from "svelte";
 
   // Actions dropdown state
   let showActionsMenu = $state(false);
+  let actionsTrigger = $state<HTMLButtonElement>();
+
+  // Focus returns to the trigger because the chosen item leaves the page
+  function closeActionsMenu() {
+    showActionsMenu = false;
+    actionsTrigger?.focus();
+  }
 
   // Follow state
   let isProcessingFollow = $state(false);
@@ -373,6 +381,12 @@ import { untrack } from "svelte";
   });
 </script>
 
+<svelte:window
+  onkeydown={(event) => {
+    if (showActionsMenu && event.key === "Escape") closeActionsMenu();
+  }}
+/>
+
 <MetaTags
   title={data.title}
   description={data.description}
@@ -390,96 +404,74 @@ import { untrack } from "svelte";
       <button
         type="button"
         onclick={() => (showShareSheet = true)}
-        class="shrink-0 text-sm rounded-lg transition inline-flex items-center justify-center gap-1.5 w-9 h-9 text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 sm:border sm:border-slate-300 sm:text-inherit sm:hover:bg-slate-50 dark:sm:border-slate-600 dark:sm:text-inherit dark:sm:hover:bg-slate-700"
+        class="btn btn-secondary shrink-0 max-sm:w-11 max-sm:border-transparent max-sm:px-0"
       >
         <ion-icon
           name="share-social-outline"
-          class="text-xl sm:text-base"
           aria-hidden="true"
         ></ion-icon>
         <span class="max-sm:sr-only">Share</span>
       </button>
 
       <!-- Desktop action buttons -->
-      <div class="hidden sm:flex gap-2 shrink-0">
-        {#if canFollow}
-          {#if data.isFollowing}
+      {#if canFollow || canLeave}
+        <div class="hidden sm:flex gap-2 shrink-0">
+          {#if canFollow}
+            {#if data.isFollowing}
+              <button
+                type="button"
+                onclick={handleUnfollow}
+                disabled={isProcessingFollow}
+                title="Remove from saved"
+                class="btn btn-secondary"
+              >
+                <ion-icon name="bookmark"></ion-icon>
+                Saved
+              </button>
+            {:else}
+              <button
+                type="button"
+                onclick={handleFollow}
+                disabled={isProcessingFollow}
+                class="btn btn-secondary"
+              >
+                <ion-icon name="bookmark-outline"
+                ></ion-icon>
+                Save
+              </button>
+            {/if}
+          {/if}
+          {#if canLeave}
             <button
               type="button"
-              onclick={handleUnfollow}
-              disabled={isProcessingFollow}
-              title="Remove from saved"
-              class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg hover:bg-slate-50 transition inline-flex items-center gap-1.5 dark:border-slate-600 dark:hover:bg-slate-700 disabled:opacity-50"
+              onclick={() => (showLeaveModal = true)}
+              class="btn btn-danger-outline"
             >
-              <ion-icon name="bookmark" style="font-size: 16px;"></ion-icon>
-              Saved
-            </button>
-          {:else}
-            <button
-              type="button"
-              onclick={handleFollow}
-              disabled={isProcessingFollow}
-              class="px-3 py-1.5 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition inline-flex items-center gap-1.5 disabled:opacity-50"
-            >
-              <ion-icon name="bookmark-outline" style="font-size: 16px;"
-              ></ion-icon>
-              Save
+              <ion-icon name="exit-outline"></ion-icon>
+              Leave
             </button>
           {/if}
-        {/if}
-        {#if data.canEdit}
-          <button
-            type="button"
-            onclick={() => (showSettingsOverlay = true)}
-            class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg hover:bg-slate-50 transition inline-flex items-center gap-1.5 dark:border-slate-600 dark:hover:bg-slate-700"
-          >
-            <ion-icon name="create-outline" style="font-size: 16px;"></ion-icon>
-            Edit
-          </button>
-        {/if}
-        {#if data.canTransfer}
-          <button
-            type="button"
-            onclick={() => (showMoveDialog = true)}
-            class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg hover:bg-slate-50 transition inline-flex items-center gap-1.5 dark:border-slate-600 dark:hover:bg-slate-700"
-          >
-            <ion-icon name="swap-horizontal-outline" style="font-size: 16px;"
-            ></ion-icon>
-            Move
-          </button>
-        {/if}
-        {#if canLeave}
-          <button
-            type="button"
-            onclick={() => (showLeaveModal = true)}
-            class="px-3 py-1.5 text-sm border border-red-300 text-red-600 rounded-lg hover:bg-red-50 transition inline-flex items-center gap-1.5 dark:border-red-600 dark:text-red-400 dark:hover:bg-red-900/20"
-          >
-            <ion-icon name="exit-outline" style="font-size: 16px;"></ion-icon>
-            Leave
-          </button>
-        {/if}
-        {#if data.canDelete}
-          <button
-            type="button"
-            onclick={() => (showDeleteConfirm = true)}
-            class="px-3 py-1.5 text-sm border border-red-300 text-red-600 rounded-lg hover:bg-red-50 transition inline-flex items-center gap-1.5 dark:border-red-600 dark:text-red-400 dark:hover:bg-red-900/20"
-          >
-            <ion-icon name="trash-outline" style="font-size: 16px;"></ion-icon>
-            Delete
-          </button>
-        {/if}
-      </div>
+        </div>
+      {/if}
 
-      <!-- Mobile actions dropdown -->
+      <!-- Actions menu. Save and Leave have their own buttons on larger screens -->
       {#if data.canEdit || data.canDelete || data.canTransfer || canLeave || canFollow}
-        <div class="relative sm:hidden shrink-0">
+        <div
+          class="relative shrink-0 {data.canEdit ||
+          data.canDelete ||
+          data.canTransfer
+            ? ''
+            : 'sm:hidden'}"
+        >
           <button
+            bind:this={actionsTrigger}
             type="button"
             onclick={() => (showActionsMenu = !showActionsMenu)}
-            class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-slate-600 hover:bg-slate-100 transition dark:text-slate-400 dark:hover:bg-slate-800"
+            class="btn btn-ghost btn-icon"
             aria-label="Counter actions"
+            aria-expanded={showActionsMenu}
           >
-            <ion-icon name="ellipsis-vertical" style="font-size: 20px;"
+            <ion-icon name="ellipsis-vertical"
             ></ion-icon>
           </button>
           {#if showActionsMenu}
@@ -488,21 +480,25 @@ import { untrack } from "svelte";
               type="button"
               class="fixed inset-0 z-40"
               aria-label="Close menu"
-              onclick={() => (showActionsMenu = false)}
+              onclick={closeActionsMenu}
             ></button>
             <div
-              class="absolute right-0 top-full mt-1 z-50 w-44 bg-white rounded-lg shadow-lg border border-slate-200 py-1 dark:bg-slate-800 dark:shadow-slate-900/50 dark:border-slate-700"
+              transition:fly={{
+                y: -6,
+                duration: prefersReducedMotion.current ? 0 : 150,
+              }}
+              class="absolute right-0 top-full mt-1 z-50 w-max min-w-44 whitespace-nowrap bg-white rounded-lg shadow-lg border border-slate-200 py-1 sm:left-0 sm:right-auto lg:left-auto lg:right-0 dark:bg-slate-800 dark:shadow-slate-900/50 dark:border-slate-700"
             >
               {#if canFollow}
                 {#if data.isFollowing}
                   <button
                     type="button"
                     onclick={() => {
-                      showActionsMenu = false;
+                      closeActionsMenu();
                       handleUnfollow();
                     }}
                     disabled={isProcessingFollow}
-                    class="w-full flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-700"
+                    class="w-full flex sm:hidden items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-700"
                   >
                     <ion-icon name="bookmark" style="font-size: 16px;"
                     ></ion-icon>
@@ -512,11 +508,11 @@ import { untrack } from "svelte";
                   <button
                     type="button"
                     onclick={() => {
-                      showActionsMenu = false;
+                      closeActionsMenu();
                       handleFollow();
                     }}
                     disabled={isProcessingFollow}
-                    class="w-full flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-700"
+                    class="w-full flex sm:hidden items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-700"
                   >
                     <ion-icon name="bookmark-outline" style="font-size: 16px;"
                     ></ion-icon>
@@ -528,7 +524,7 @@ import { untrack } from "svelte";
                 <button
                   type="button"
                   onclick={() => {
-                    showActionsMenu = false;
+                    closeActionsMenu();
                     showSettingsOverlay = true;
                   }}
                   class="w-full flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-700"
@@ -542,7 +538,7 @@ import { untrack } from "svelte";
                 <button
                   type="button"
                   onclick={() => {
-                    showActionsMenu = false;
+                    closeActionsMenu();
                     showMoveDialog = true;
                   }}
                   class="w-full flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-700"
@@ -551,17 +547,17 @@ import { untrack } from "svelte";
                     name="swap-horizontal-outline"
                     style="font-size: 16px;"
                   ></ion-icon>
-                  {data.team ? "Move" : "Move to team"}
+                  {data.team ? "Move to…" : "Move to team"}
                 </button>
               {/if}
               {#if canLeave}
                 <button
                   type="button"
                   onclick={() => {
-                    showActionsMenu = false;
+                    closeActionsMenu();
                     showLeaveModal = true;
                   }}
-                  class="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20"
+                  class="w-full flex sm:hidden items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20"
                 >
                   <ion-icon name="exit-outline" style="font-size: 16px;"
                   ></ion-icon>
@@ -572,7 +568,7 @@ import { untrack } from "svelte";
                 <button
                   type="button"
                   onclick={() => {
-                    showActionsMenu = false;
+                    closeActionsMenu();
                     showDeleteConfirm = true;
                   }}
                   class="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20"
@@ -896,7 +892,7 @@ import { untrack } from "svelte";
       type="button"
       onclick={handleDelete}
       disabled={isDeleting}
-      class="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-600 focus:ring-offset-2 dark:focus:ring-offset-slate-900 disabled:opacity-50 disabled:cursor-not-allowed"
+      class="btn btn-danger"
     >
       {isDeleting ? "Deleting..." : "Delete"}
     </button>

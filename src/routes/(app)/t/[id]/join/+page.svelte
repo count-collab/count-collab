@@ -65,10 +65,10 @@
       </p>
       <a
         href={teamUrl}
-        class="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition text-sm font-semibold"
+        class="btn btn-primary"
       >
         Go to team
-        <ion-icon name="arrow-forward-outline" style="font-size: 16px;"
+        <ion-icon name="arrow-forward-outline"
         ></ion-icon>
       </a>
     {:else}
@@ -89,7 +89,7 @@
         type="button"
         onclick={handleJoin}
         disabled={isJoining}
-        class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+        class="btn btn-primary"
       >
         {isJoining ? "Joining…" : "Join team"}
       </button>

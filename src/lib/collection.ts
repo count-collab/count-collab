@@ -75,12 +75,14 @@ export function collectionLabel(access: {
   ownerUsername: string | null;
 }): CollectionLabel {
   if (access.isOwned) return { kind: "owned", text: "Owned" };
-  if (!access.hasRole) return { kind: "saved", text: "Saved" };
   if (access.teamName) return { kind: "team", text: access.teamName };
-  return {
-    kind: "person",
-    text: access.ownerUsername ? `@${access.ownerUsername}` : "Shared",
-  };
+  if (access.ownerUsername) {
+    return { kind: "person", text: `@${access.ownerUsername}` };
+  }
+  // There is no owner to name
+  return access.hasRole
+    ? { kind: "person", text: "Shared" }
+    : { kind: "saved", text: "Saved" };
 }
 
 /** Mirrors the increment API so the button is only offered when counting would succeed. */

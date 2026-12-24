@@ -121,9 +121,9 @@
           type="button"
           disabled={isLoading}
           onclick={() => respond(invitation, "POST")}
-          class="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
+          class="btn btn-primary"
         >
-          <ion-icon name="checkmark-outline" style="font-size: 16px;"
+          <ion-icon name="checkmark-outline"
           ></ion-icon>
           Accept
         </button>
@@ -131,9 +131,9 @@
           type="button"
           disabled={isLoading}
           onclick={() => respond(invitation, "DELETE")}
-          class="inline-flex items-center gap-1.5 rounded-lg border border-red-200 dark:border-red-800 px-4 py-1.5 text-sm font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition disabled:opacity-50 disabled:cursor-not-allowed"
+          class="btn btn-danger-outline"
         >
-          <ion-icon name="close-outline" style="font-size: 16px;"
+          <ion-icon name="close-outline"
           ></ion-icon>
           Decline
         </button>

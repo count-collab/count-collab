@@ -1,7 +1,8 @@
 <script lang="ts">
   import { browser } from "$app/environment";
-  import CounterCard from "$lib/components/CounterCard.svelte";
+  import CounterTile from "$lib/components/CounterTile.svelte";
   import RollingNumber from "$lib/components/RollingNumber.svelte";
+  import TileDescription from "$lib/components/TileDescription.svelte";
   import type { PublicCounter } from "$lib/db/schema";
   import {
     onCounterCreated,
@@ -167,10 +168,14 @@
           >
         </a>
       </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-5">
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {#each popularSlice as counter, i (counter.id)}
           <div class="animate-fade-up" style="animation-delay: {i * 60}ms">
-            <CounterCard {counter} />
+            <CounterTile {counter} canCount={false} source="home">
+              {#snippet details()}
+                <TileDescription description={counter.description} />
+              {/snippet}
+            </CounterTile>
           </div>
         {/each}
       </div>
@@ -196,7 +201,7 @@
       </p>
       <a
         href="/create?type=counter"
-        class="mt-5 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-600/25 transition hover:bg-blue-700 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+        class="btn btn-primary mt-5"
       >
         Create Counter
       </a>
@@ -226,10 +231,14 @@
           >
         </a>
       </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-5">
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {#each data.recentlyCreated as counter, i (counter.id)}
           <div class="animate-fade-up" style="animation-delay: {i * 60}ms">
-            <CounterCard {counter} />
+            <CounterTile {counter} canCount={false} source="home">
+              {#snippet details()}
+                <TileDescription description={counter.description} />
+              {/snippet}
+            </CounterTile>
           </div>
         {/each}
       </div>
@@ -259,10 +268,14 @@
           >
         </a>
       </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-5">
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {#each data.recentlyUpdated as counter, i (counter.id)}
           <div class="animate-fade-up" style="animation-delay: {i * 60}ms">
-            <CounterCard {counter} />
+            <CounterTile {counter} canCount={false} source="home">
+              {#snippet details()}
+                <TileDescription description={counter.description} />
+              {/snippet}
+            </CounterTile>
           </div>
         {/each}
       </div>

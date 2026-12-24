@@ -142,11 +142,10 @@
       </p>
       <a
         href="/create?type=team"
-        class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 font-semibold text-white transition hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900"
+        class="btn btn-primary w-full"
       >
         <ion-icon
           name="people-outline"
-          style="font-size: 18px;"
           aria-hidden="true"
         ></ion-icon>
         Create a team
@@ -255,7 +254,7 @@
         <button
           type="submit"
           disabled={isMoving}
-          class="rounded-lg bg-blue-600 px-4 py-2 font-semibold text-white transition-colors hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:focus:ring-offset-slate-900"
+          class="btn btn-primary"
         >
           {isMoving ? "Moving…" : "Move"}
         </button>
