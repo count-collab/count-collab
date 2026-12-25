@@ -27,6 +27,10 @@ test("a guest creates a counter and can share it right away", async ({
   page,
 }) => {
   await page.setViewportSize(PHONE);
+  // Headless Chromium has no share menu, so stub it to render both buttons
+  await page.addInitScript(() => {
+    navigator.share = async () => {};
+  });
   await page.goto("/create?type=counter");
   await page.locator("#svelte-announcer").waitFor({ state: "attached" });
   await expect(page.getByRole("button", { name: "Continue" })).toHaveCount(0);
@@ -45,6 +49,12 @@ test("a guest creates a counter and can share it right away", async ({
     await expect(
       sheet.getByRole("button", { name: "People with access" }),
     ).toHaveCount(0);
+    for (const name of ["Share link", "Copy link"]) {
+      await expect(sheet.getByRole("button", { name })).toHaveCSS(
+        "height",
+        "44px",
+      );
+    }
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(PHONE.width);
