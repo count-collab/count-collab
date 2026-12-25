@@ -7,7 +7,7 @@ Keep counter and dashboard pages easy to read and use on small screens, whatever
 ## Requirements
 
 ### Requirement: Owner actions are in a menu
-On every screen size, counter and dashboard pages SHALL offer Edit, moving and Delete in a menu behind a three-dot button, to those allowed to use them. Moving SHALL be labelled "Move to team" for a personal resource and "Move to…" for a team resource. On screens narrower than 640 pixels, the menu SHALL also hold Save, Leave and, on dashboards, Edit Layout.
+On every screen size, counter and dashboard pages SHALL offer Edit, moving and Delete in a menu behind a three-dot button, to those allowed to use them. Moving SHALL be labelled "Move to team" for a personal resource and "Move to…" for a team resource. On screens narrower than 640 pixels, the menu SHALL also hold Save, Leave and, on dashboards, Edit Layout. While a dashboard layout is being edited on such a screen, a primary "Done" button SHALL replace the Share button.
 
 #### Scenario: Owner opens a counter or dashboard
 - **WHEN** the owner opens their counter or dashboard on a large screen

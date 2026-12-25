@@ -422,10 +422,22 @@
     description={data.dashboard.description}
   >
     {#snippet actions()}
+      {#if editMode}
+        <button
+          type="button"
+          onclick={() => (editMode = false)}
+          class="btn btn-primary shrink-0 sm:hidden"
+        >
+          <ion-icon name="checkmark-outline" aria-hidden="true"></ion-icon>
+          Done
+        </button>
+      {/if}
       <button
         type="button"
         onclick={() => (showShareSheet = true)}
-        class="btn btn-secondary shrink-0 max-sm:w-11 max-sm:border-transparent max-sm:px-0"
+        class="btn btn-secondary shrink-0 max-sm:w-11 max-sm:border-transparent max-sm:px-0 {editMode
+          ? 'max-sm:hidden'
+          : ''}"
       >
         <ion-icon
           name="share-social-outline"
@@ -555,21 +567,20 @@
                 {/if}
               {/if}
               {#if data.canEdit}
-                <button
-                  type="button"
-                  onclick={() => {
-                    closeActionsMenu();
-                    editMode = !editMode;
-                  }}
-                  class="w-full flex sm:hidden items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-700"
-                >
-                  <ion-icon
-                    name={editMode ? "checkmark-outline" : "grid-outline"}
-                    style="font-size: 16px;"
-                  ></ion-icon>
-                  {editMode ? "Done" : "Edit Layout"}
-                </button>
-                {#if editMode}
+                {#if !editMode}
+                  <button
+                    type="button"
+                    onclick={() => {
+                      closeActionsMenu();
+                      editMode = true;
+                    }}
+                    class="w-full flex sm:hidden items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-700"
+                  >
+                    <ion-icon name="grid-outline" style="font-size: 16px;"
+                    ></ion-icon>
+                    Edit Layout
+                  </button>
+                {:else}
                   <button
                     type="button"
                     onclick={() => {
@@ -809,7 +820,7 @@
                         handleResize(item.id, cols, rows);
                       }}
                       onclick={(e) => e.stopPropagation()}
-                      class="h-7 rounded-md border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-xs text-slate-600 dark:text-slate-300 px-1.5 focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer"
+                      class="max-sm:hidden h-7 rounded-md border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-xs text-slate-600 dark:text-slate-300 px-1.5 focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer"
                     >
                       {#each sizeOptions as opt (opt.label)}
                         <option
@@ -858,7 +869,7 @@
         {#each emptyCells as cell (`empty-${cell.x}-${cell.y}`)}
           <div
             style="grid-column: {cell.x + 1}; grid-row: {cell.y + 1};"
-            class="group/cell rounded-xl transition-colors min-h-[140px] hover:border-2 hover:border-dashed hover:border-slate-300 dark:hover:border-slate-600"
+            class="max-sm:hidden group/cell rounded-xl transition-colors min-h-[140px] hover:border-2 hover:border-dashed hover:border-slate-300 dark:hover:border-slate-600"
             onmouseenter={() => (hoveredEmptyCell = { x: cell.x, y: cell.y })}
             onmouseleave={() => {
               if (
@@ -902,12 +913,28 @@
             </button>
           </div>
         {/each}
+        <!-- Phones have no empty cells or hover, so one placeholder ends the column -->
+        <button
+          type="button"
+          onclick={() => {
+            addCounterTargetCell = null;
+            showAddCounterModal = true;
+          }}
+          class="sm:hidden flex min-h-[140px] items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-slate-300 text-sm font-medium text-slate-500 hover:text-blue-600 dark:border-slate-600 dark:text-slate-400 dark:hover:text-blue-400"
+        >
+          <ion-icon
+            name="add-outline"
+            style="font-size: 18px;"
+            aria-hidden="true"
+          ></ion-icon>
+          Add Counter
+        </button>
         {#if dragPreviewPosition}
           <div
             style="grid-column: {dragPreviewPosition.x +
               1} / span {dragPreviewPosition.w}; grid-row: {dragPreviewPosition.y +
               1} / span {dragPreviewPosition.h};"
-            class="rounded-xl border-2 border-dashed border-blue-300 dark:border-blue-600 bg-blue-50/50 dark:bg-blue-950/20 pointer-events-none z-10"
+            class="max-sm:hidden rounded-xl border-2 border-dashed border-blue-300 dark:border-blue-600 bg-blue-50/50 dark:bg-blue-950/20 pointer-events-none z-10"
           ></div>
         {/if}
       {/if}
