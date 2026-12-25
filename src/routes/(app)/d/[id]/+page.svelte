@@ -13,6 +13,7 @@
   import Modal from "$lib/components/Modal.svelte";
   import MoveDialog from "$lib/components/MoveDialog.svelte";
   import ResourceHeader from "$lib/components/ResourceHeader.svelte";
+  import SaveCount from "$lib/components/SaveCount.svelte";
   import ShareSheet from "$lib/components/ShareSheet.svelte";
   import SharingOverlay from "$lib/components/SharingOverlay.svelte";
   import type { DashboardVisibilityMode } from "$lib/db/schema";
@@ -667,15 +668,7 @@
           Saved
         </span>
       {/if}
-      {#if data.followerCount > 0}
-        <span
-          class="text-xs text-slate-400 dark:text-slate-500 inline-flex items-center gap-1"
-        >
-          <ion-icon name="bookmark-outline" style="font-size: 14px;"></ion-icon>
-          Saved by {data.followerCount}
-          {data.followerCount === 1 ? "person" : "people"}
-        </span>
-      {/if}
+      <SaveCount count={data.followerCount} />
       {#if data.team}
         <span
           class="text-xs text-slate-400 dark:text-slate-500 inline-flex items-center gap-1"

@@ -11,6 +11,7 @@
   import DashboardTile from "$lib/components/DashboardTile.svelte";
   import MetaTags from "$lib/components/MetaTags.svelte";
   import Pagination from "$lib/components/Pagination.svelte";
+  import SaveCount from "$lib/components/SaveCount.svelte";
   import TileDescription from "$lib/components/TileDescription.svelte";
   import { onCounterCreated, onCounterUpdated } from "$lib/stores/counters";
   import {
@@ -252,7 +253,12 @@
         {#each data.dashboards.items as dashboard (dashboard.id)}
           <DashboardTile {dashboard}>
             {#snippet details()}
-              <TileDescription description={dashboard.description} />
+              <div class="flex items-center gap-2">
+                <SaveCount count={dashboard.followerCount} />
+                <div class="min-w-0 flex-1">
+                  <TileDescription description={dashboard.description} />
+                </div>
+              </div>
             {/snippet}
           </DashboardTile>
         {/each}

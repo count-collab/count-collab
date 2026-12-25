@@ -19,7 +19,7 @@ The system SHALL use "Save" for keeping a counter or dashboard in the user's col
 
 #### Scenario: Show how many people saved it
 - **WHEN** three people saved a counter
-- **THEN** its page says "Saved by 3 people"
+- **THEN** its page shows a bookmark icon with "3", which screen readers announce as "Saved by 3 people"
 
 #### Scenario: Existing follows
 - **WHEN** a user followed a counter before this change

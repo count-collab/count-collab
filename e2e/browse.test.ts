@@ -1,7 +1,12 @@
 import { expect, test } from "@playwright/test";
 import { inArray } from "drizzle-orm";
 import { db } from "../src/lib/db";
-import { counters, dashboardItems, dashboards } from "../src/lib/db/schema";
+import {
+  counters,
+  dashboardFollowers,
+  dashboardItems,
+  dashboards,
+} from "../src/lib/db/schema";
 import {
   createTestUser,
   deleteCounters,
@@ -30,6 +35,10 @@ test("searches public counters and dashboards together", async ({ page }) => {
     counterId: counterRows[0].id,
     positionX: 0,
   });
+  const saver = await createTestUser("browse-saver");
+  await db
+    .insert(dashboardFollowers)
+    .values({ dashboardId: dashboardRows[0].id, userId: saver.id });
 
   try {
     await page.setViewportSize({ width: 320, height: 640 });
@@ -43,6 +52,7 @@ test("searches public counters and dashboards together", async ({ page }) => {
     ).toBeVisible();
     await expect(main.getByRole("link", { name: `${term} board` })).toBeVisible();
     await expect(main.getByText("1 counter", { exact: true })).toBeVisible();
+    await expect(main.getByText("Saved by 1 person")).toBeAttached();
     await expect(main.getByText(`${term} hidden`)).toHaveCount(0);
     await expect(main.getByText(`${term} secret`)).toHaveCount(0);
     await expect(main.getByRole("button", { name: /Add one/ })).toHaveCount(0);
@@ -72,6 +82,7 @@ test("searches public counters and dashboards together", async ({ page }) => {
         dashboardRows.map((row) => row.id),
       ),
     );
+    await deleteUsers([saver]);
   }
 });
 

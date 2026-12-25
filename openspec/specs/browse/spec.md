@@ -44,8 +44,12 @@ Browse SHALL NOT show count buttons in its lists.
 - **THEN** choosing it opens its page, where it can be changed
 
 ### Requirement: Cards look the same as on Home
-Counters and dashboards SHALL use the same card design and size as on Home. In place of Home's label, they SHALL show the description on one line.
+Counters and dashboards SHALL use the same card design and size as on Home. In place of Home's label, they SHALL show the description on one line. Dashboard cards in Browse SHALL also show how many people saved them, without changing the card size.
 
 #### Scenario: Compare Home and Browse
 - **WHEN** a user sees the same counter on Home and in Browse
 - **THEN** both cards have the same design and size
+
+#### Scenario: Saved dashboard
+- **WHEN** a visitor sees a dashboard in Browse that three people saved
+- **THEN** its card shows a bookmark icon with "3" below the title
