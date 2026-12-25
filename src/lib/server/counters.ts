@@ -9,6 +9,7 @@ import {
   inArray,
   isNotNull,
   isNull,
+  lte,
   or,
   sql,
 } from "drizzle-orm";
@@ -764,6 +765,38 @@ export async function getCounterUserStats(
       actions: Number(r.actions),
     })),
   };
+}
+
+const SCOREBOARD_SIZE = 20;
+
+/** Top contributors, plus `userId`'s own entry when it ranks below them. */
+export async function getCounterScoreboard(counterId: string, userId?: string) {
+  const ranked = db
+    .select({
+      userId: users.id,
+      username: users.username,
+      image: users.image,
+      actionCount: countFn(counterHistoryTable.id).as("action_count"),
+      rank: sql<number>`row_number() OVER (ORDER BY COUNT(${counterHistoryTable.id}) DESC, ${users.id})`
+        .mapWith(Number)
+        .as("rank"),
+    })
+    .from(counterHistoryTable)
+    .innerJoin(users, eq(counterHistoryTable.changedBy, users.id))
+    .where(eq(counterHistoryTable.counterId, counterId))
+    .groupBy(users.id, users.username, users.image)
+    .as("ranked");
+
+  return db
+    .select()
+    .from(ranked)
+    .where(
+      or(
+        lte(ranked.rank, SCOREBOARD_SIZE),
+        userId ? eq(ranked.userId, userId) : undefined,
+      ),
+    )
+    .orderBy(asc(ranked.rank));
 }
 
 type CounterActivityStats = CounterTimeStats & {

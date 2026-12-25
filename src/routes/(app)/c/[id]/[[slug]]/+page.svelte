@@ -795,7 +795,10 @@
         />
       {/if}
       {#if data.counter.scoreboardEnabled && data.scoreboard.length > 0}
-        <Scoreboard scoreboard={data.scoreboard} />
+        <Scoreboard
+          scoreboard={data.scoreboard}
+          currentUserId={data.session?.user?.id}
+        />
       {/if}
     </div>
   {/if}

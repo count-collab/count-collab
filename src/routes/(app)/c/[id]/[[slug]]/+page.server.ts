@@ -1,8 +1,8 @@
 import { error, redirect } from "@sveltejs/kit";
-import { asc, count as countFn, desc, eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { slugify } from "$lib/counter";
 import { db } from "$lib/db";
-import { counterGoals, counterHistory, users } from "$lib/db/schema";
+import { counterGoals, users } from "$lib/db/schema";
 import {
   canDeleteCounter,
   canEditCounter,
@@ -16,6 +16,7 @@ import { ANONYMOUS_COUNTER_INACTIVITY_DAYS } from "$lib/server/counter-limits";
 import {
   getCounter,
   getCounterHistory,
+  getCounterScoreboard,
   getCounterStats,
   getCounterUserStats,
 } from "$lib/server/counters";
@@ -187,20 +188,7 @@ export const load: PageServerLoad = async ({
     .orderBy(asc(counterGoals.amount));
 
   const scoreboard = counter.scoreboardEnabled
-    ? await db
-        .select({
-          userId: counterHistory.changedBy,
-          username: users.username,
-          image: users.image,
-          actionCount: countFn(),
-        })
-        .from(counterHistory)
-        .innerJoin(users, eq(counterHistory.changedBy, users.id))
-        // biome-ignore lint/suspicious/noExplicitAny: UUID type mismatch
-        .where(eq(counterHistory.counterId, counter.id as any))
-        .groupBy(counterHistory.changedBy, users.username, users.image)
-        .orderBy(desc(countFn()))
-        .limit(20)
+    ? await getCounterScoreboard(counter.id, userId)
     : [];
 
   const [userStats, counterStats] = await Promise.all([
@@ -248,12 +236,7 @@ export const load: PageServerLoad = async ({
       ...g,
       reachedAt: g.reachedAt?.toISOString() ?? null,
     })),
-    scoreboard: scoreboard
-      .filter((s): s is typeof s & { userId: string } => s.userId !== null)
-      .map((s) => ({
-        ...s,
-        actionCount: Number(s.actionCount),
-      })),
+    scoreboard,
     userStats,
     counterStats,
     // Only expose the share token to users who can manage the counter
