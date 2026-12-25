@@ -34,11 +34,12 @@
   let tappedGoalId = $state<number | null>(null);
   let fireworkTriggers = $state<Record<number, number>>({});
   let scrollContainer: HTMLDivElement | undefined = $state();
+  let containerHeight = $state<number>();
   let canScrollUp = $state(false);
   let canScrollDown = $state(false);
 
   function updateScrollIndicators() {
-    if (!scrollContainer || visibleGoals.length <= 5) {
+    if (!scrollContainer || !isScrollable) {
       canScrollUp = false;
       canScrollDown = false;
       return;
@@ -66,7 +67,7 @@
   }
 
   $effect(() => {
-    if (!scrollContainer || visibleGoals.length <= 5) return;
+    if (!scrollContainer || !isScrollable) return;
     // Prefer scrolling to the last reached goal so it stays visible
     const lastReached = lastReachedGoalId();
     if (lastReached != null) {
@@ -80,7 +81,8 @@
   });
 
   $effect(() => {
-    if (!scrollContainer) return;
+    // Rechecks when the card is resized, not only on scroll
+    if (!scrollContainer || containerHeight === undefined) return;
     updateScrollIndicators();
   });
 
@@ -157,6 +159,8 @@
           (g) => !isGoalReached(g) || g.id === lastReachedGoalId(),
         ),
   );
+
+  const isScrollable = $derived(visibleGoals.length > 5);
 </script>
 
 {#if compact}
@@ -188,7 +192,8 @@
 {:else}
   <!-- Full sidebar layout -->
   <div
-    class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white/90 dark:bg-slate-900/90 backdrop-blur shadow-sm dark:shadow-slate-900/50 py-4"
+    class="flex flex-col rounded-xl border border-slate-200 dark:border-slate-700 bg-white/90 dark:bg-slate-900/90 backdrop-blur shadow-sm dark:shadow-slate-900/50 py-4"
+    data-testid="goals-card"
   >
     <h3
       class="px-4 text-sm font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 flex items-center gap-1.5 mb-3"
@@ -207,7 +212,8 @@
     {#if sortedGoals.length === 0}
       <p class="px-4 text-sm text-slate-400 dark:text-slate-500">No goals set.</p>
     {:else}
-      <div class="relative">
+      <!-- A scrolling list fills whatever height the card is stretched to -->
+      <div class="relative {isScrollable ? 'flex-1 min-h-[12rem]' : ''}">
         {#if canScrollUp}
           <div
             class="pointer-events-none absolute top-0 left-0 right-0 h-6 z-20 bg-gradient-to-b from-white/90 dark:from-slate-900/90 to-transparent"
@@ -215,10 +221,12 @@
         {/if}
         <div
           bind:this={scrollContainer}
+          bind:clientHeight={containerHeight}
           onscroll={updateScrollIndicators}
-          class="{visibleGoals.length > 5
-            ? 'max-h-[12rem] overflow-y-auto overflow-x-hidden scrollbar-hide'
-            : 'overflow-x-hidden'}"
+          class="overflow-x-hidden {isScrollable
+            ? 'absolute inset-0 overflow-y-auto scrollbar-hide'
+            : ''}"
+          data-testid="goals-scroll"
         >
           <ol class="space-y-1 px-2" aria-label="Goals progress">
             {#each visibleGoals as goal, i (goal.id)}
@@ -351,6 +359,7 @@
         {#if canScrollDown}
           <div
             class="pointer-events-none absolute bottom-0 left-0 right-0 h-6 z-20 bg-gradient-to-t from-white/90 dark:from-slate-900/90 to-transparent"
+            data-testid="goals-fade-bottom"
           ></div>
         {/if}
       </div>
