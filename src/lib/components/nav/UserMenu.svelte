@@ -10,9 +10,10 @@
   type Props = {
     user: { username?: string | null; image?: string | null };
     destination: Destination;
+    isAdmin?: boolean;
   };
 
-  const { user, destination }: Props = $props();
+  const { user, destination, isAdmin = false }: Props = $props();
 
   const uid = $props.id();
   let open = $state(false);
@@ -29,6 +30,9 @@
       icon: destination.icon,
     },
     { href: "/settings", label: "Settings", icon: "settings-outline" },
+    ...(isAdmin
+      ? [{ href: "/admin", label: "Admin", icon: "shield-outline" }]
+      : []),
   ]);
 
   const rowClass =
