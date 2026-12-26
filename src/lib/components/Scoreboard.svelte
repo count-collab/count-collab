@@ -4,13 +4,15 @@
     username: string | null;
     image: string | null;
     actionCount: number;
+    rank: number;
   };
 
   type Props = {
     scoreboard: ScoreboardEntry[];
+    currentUserId?: string;
   };
 
-  const { scoreboard }: Props = $props();
+  const { scoreboard, currentUserId }: Props = $props();
 
   const fmt = new Intl.NumberFormat();
 
@@ -19,16 +21,22 @@
   const INITIAL_COUNT = 5;
   const EXPANDED_COUNT = 10;
 
-  const visibleEntries = $derived(
-    expanded
-      ? scoreboard.slice(0, EXPANDED_COUNT)
-      : scoreboard.slice(0, INITIAL_COUNT),
-  );
+  /** The first `limit` entries, followed by your own if it is further down. */
+  function topWithOwn(limit: number) {
+    return scoreboard.filter(
+      (entry, i) => i < limit || entry.userId === currentUserId,
+    );
+  }
 
-  const hasMore = $derived(scoreboard.length > INITIAL_COUNT);
+  const collapsedEntries = $derived(topWithOwn(INITIAL_COUNT));
+  const hasMore = $derived(scoreboard.length > collapsedEntries.length);
   const hasScrollable = $derived(scoreboard.length > EXPANDED_COUNT);
+  const scrolling = $derived(expanded && hasScrollable);
+  const visibleEntries = $derived(
+    expanded ? scoreboard : collapsedEntries,
+  );
   const showExpandToggle = $derived(
-    hasMore && (!expanded || scoreboard.length <= EXPANDED_COUNT),
+    hasMore && (!expanded || !hasScrollable),
   );
 
   const rankColor = (rank: number): string => {
@@ -53,54 +61,45 @@
     <p class="text-sm text-slate-400 dark:text-slate-500">No activity yet</p>
   {:else}
     <ol
-      class="space-y-0 {expanded && hasScrollable
-        ? 'max-h-80 overflow-y-auto'
-        : ''}"
+      class="space-y-0 {scrolling ? 'max-h-80 overflow-y-auto' : ''}"
       aria-label="Top contributors"
     >
-      {#if expanded && hasScrollable}
-        {#each scoreboard as entry, i (entry.userId)}
-          {@const rank = i + 1}
-          <li class="flex items-center gap-2 py-1.5 last:pb-0 rounded-lg">
-            <span
-              class="text-sm font-bold tabular-nums shrink-0 {rankColor(rank)}"
-            >
-              #{rank}
-            </span>
-            <span
-              class="text-sm font-medium text-slate-900 dark:text-slate-100 truncate min-w-0 flex-1"
-            >
-              {entry.username ?? "Anonymous"}
-            </span>
-            <span
-              class="text-sm tabular-nums text-slate-500 dark:text-slate-400 shrink-0"
-            >
-              {fmt.format(entry.actionCount)}
-            </span>
-          </li>
-        {/each}
-      {:else}
-        {#each visibleEntries as entry, i (entry.userId)}
-          {@const rank = i + 1}
-          <li class="flex items-center gap-2 py-1.5 last:pb-0 rounded-lg">
-            <span
-              class="text-sm font-bold tabular-nums shrink-0 {rankColor(rank)}"
-            >
-              #{rank}
-            </span>
-            <span
-              class="text-sm font-medium text-slate-900 dark:text-slate-100 truncate min-w-0 flex-1"
-            >
-              {entry.username ?? "Anonymous"}
-            </span>
-            <span
-              class="text-sm tabular-nums text-slate-500 dark:text-slate-400 shrink-0"
-            >
-              {fmt.format(entry.actionCount)}
-            </span>
-          </li>
-        {/each}
-      {/if}
+      {#each visibleEntries as entry, i (entry.userId)}
+        {@const isSelf = entry.userId === currentUserId}
+        {@const afterGap = i > 0 && entry.rank > visibleEntries[i - 1].rank + 1}
+        <li
+          class={[
+            "flex items-center gap-2 py-1.5 last:pb-0",
+            isSelf && scrolling && "sticky inset-y-0 bg-white dark:bg-slate-900",
+            afterGap && "border-t border-slate-200 dark:border-slate-700",
+          ]}
+          aria-current={isSelf ? "true" : undefined}
+        >
+          <span
+            class="text-sm font-bold tabular-nums shrink-0 {rankColor(
+              entry.rank,
+            )}"
+          >
+            #{entry.rank}
+          </span>
+          <span
+            class={[
+              "text-sm truncate min-w-0 flex-1",
+              isSelf
+                ? "font-bold text-blue-600 dark:text-blue-400"
+                : "font-medium text-slate-900 dark:text-slate-100",
+            ]}
+          >
+            {entry.username ?? "Anonymous"}
+            {#if isSelf}<span class="sr-only">(you)</span>{/if}
+          </span>
+          <span
+            class="text-sm tabular-nums text-slate-500 dark:text-slate-400 shrink-0"
+          >
+            {fmt.format(entry.actionCount)}
+          </span>
+        </li>
+      {/each}
     </ol>
 
     {#if showExpandToggle}

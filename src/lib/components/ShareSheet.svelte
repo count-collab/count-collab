@@ -144,13 +144,13 @@
       <button
         type="button"
         onclick={shareWithMenu}
-        class="btn btn-primary flex-1"
+        class="btn btn-primary sm:flex-1"
       >
         <ion-icon name="share-social-outline" aria-hidden="true"></ion-icon>
         Share link
       </button>
     {/if}
-    <button type="button" onclick={copyLink} class="btn btn-secondary flex-1">
+    <button type="button" onclick={copyLink} class="btn btn-secondary sm:flex-1">
       <ion-icon
         name={copied ? "checkmark-outline" : "copy-outline"}
         aria-hidden="true"

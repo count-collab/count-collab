@@ -19,6 +19,7 @@
   import PersonalStats from "$lib/components/PersonalStats.svelte";
   import ResourceHeader from "$lib/components/ResourceHeader.svelte";
   import RollingNumber from "$lib/components/RollingNumber.svelte";
+  import SaveCount from "$lib/components/SaveCount.svelte";
   import Scoreboard from "$lib/components/Scoreboard.svelte";
   import ShareSheet from "$lib/components/ShareSheet.svelte";
   import SharingOverlay from "$lib/components/SharingOverlay.svelte";
@@ -599,15 +600,7 @@
           Saved
         </span>
       {/if}
-      {#if data.followerCount > 0}
-        <span
-          class="text-xs text-slate-400 dark:text-slate-500 inline-flex items-center gap-1"
-        >
-          <ion-icon name="bookmark-outline" style="font-size: 14px;"></ion-icon>
-          Saved by {data.followerCount}
-          {data.followerCount === 1 ? "person" : "people"}
-        </span>
-      {/if}
+      <SaveCount count={data.followerCount} />
       {#if data.team}
         <span
           class="text-xs text-slate-400 dark:text-slate-500 inline-flex items-center gap-1"
@@ -802,7 +795,10 @@
         />
       {/if}
       {#if data.counter.scoreboardEnabled && data.scoreboard.length > 0}
-        <Scoreboard scoreboard={data.scoreboard} />
+        <Scoreboard
+          scoreboard={data.scoreboard}
+          currentUserId={data.session?.user?.id}
+        />
       {/if}
     </div>
   {/if}

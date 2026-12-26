@@ -326,6 +326,59 @@ test("Dashboard tiles: count directly on a phone and update live", async ({
   ).toBeLessThanOrEqual(320);
 });
 
+test("Dashboard layout: a phone keeps one column and offers no size choice", async ({
+  browser,
+}) => {
+  const first = await seedCounter("Phone first");
+  const second = await seedCounter("Phone second");
+  const dashboardId = await seedDashboard([first.id, second.id]);
+  const page = await openDashboard(browser, dashboardId);
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  await page.getByRole("button", { name: "Dashboard actions" }).click();
+  await page.getByRole("button", { name: "Edit Layout" }).click();
+
+  await expect(
+    page.getByRole("button", {
+      name: `Remove ${first.title} from dashboard`,
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(page.getByLabel(`Size of ${first.title}`)).toBeHidden();
+
+  const grid = page.locator(".dashboard-grid");
+  const gridWidth = await grid.evaluate(
+    (el) =>
+      el.clientWidth -
+      Number.parseFloat(getComputedStyle(el).paddingLeft) * 2,
+  );
+  for (const tile of await page.locator(".dashboard-item").all()) {
+    expect((await tile.boundingBox())?.width).toBeCloseTo(gridWidth, 0);
+  }
+
+  // One placeholder closes the column, without needing hover
+  const add = page.getByRole("button", { name: "Add Counter", exact: true });
+  const lastTile = await page.locator(".dashboard-item").last().boundingBox();
+  expect((await add.boundingBox())?.y).toBeGreaterThan(
+    (lastTile?.y ?? 0) + (lastTile?.height ?? 0),
+  );
+  await add.click();
+  const picker = page.getByRole("dialog", { name: "Add Counter" });
+  await expect(picker).toBeVisible();
+  await picker.getByRole("button", { name: "Done" }).click();
+
+  // Done takes Share's place instead of sitting in the menu
+  const share = page.getByRole("button", { name: "Share", exact: true });
+  const done = page.getByRole("button", { name: "Done", exact: true });
+  await expect(share).toBeHidden();
+  await page.getByRole("button", { name: "Dashboard actions" }).click();
+  await expect(done).toHaveCount(1);
+  await page.getByRole("button", { name: "Close menu" }).click();
+  await done.click();
+  await expect(share).toBeVisible();
+  await expect(add).toHaveCount(0);
+});
+
 test("Dashboard tiles: arranging the layout replaces the count buttons", async ({
   browser,
 }) => {
