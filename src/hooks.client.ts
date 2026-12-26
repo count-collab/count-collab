@@ -8,6 +8,8 @@ export async function init() {
     api_host: "/ingest",
     ui_host: "https://eu.posthog.com",
     defaults: "2026-01-30",
+    // Requires cookieless tracking to be enabled in the PostHog project settings;
+    // otherwise ingestion silently discards every client event (see DEVELOPMENT.md).
     cookieless_mode: "always",
     capture_exceptions: true,
     before_send: sanitizeCaptureResult,
