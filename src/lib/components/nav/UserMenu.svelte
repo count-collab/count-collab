@@ -29,10 +29,7 @@
       label: "Profile",
       icon: destination.icon,
     },
-    { href: "/settings", label: "Settings", icon: "settings-outline" },
-    ...(isAdmin
-      ? [{ href: "/admin", label: "Admin", icon: "shield-outline" }]
-      : []),
+    { href: "/settings", label: "Settings", icon: "settings-outline" }
   ]);
 
   const rowClass =
@@ -110,6 +107,18 @@
         class="{rowClass} text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-700"
         showLabel
       />
+      {#if isAdmin}
+      <div class="my-1 border-t border-slate-100 dark:border-slate-700"></div>
+      <a
+        href="/admin"
+        aria-current={page.url.pathname === "/admin" ? "page" : undefined}
+        class="{rowClass} text-slate-700 hover:bg-slate-50 aria-[current=page]:text-blue-600 dark:text-slate-300 dark:hover:bg-slate-700 dark:aria-[current=page]:text-blue-400"
+      >
+        <ion-icon name="shield-outline" style="font-size: 18px;" aria-hidden="true"
+        ></ion-icon>
+        Admin
+      </a>
+      {/if}
       <div class="my-1 border-t border-slate-100 dark:border-slate-700"></div>
       <button
         type="button"
