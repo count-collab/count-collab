@@ -105,6 +105,7 @@
 
 <TopBar
   user={session?.user ?? null}
+  isAdmin={data.isAdmin}
   invitationCount={data.pendingInvitationCount}
   onsearch={() => (searchOpen = true)}
 />

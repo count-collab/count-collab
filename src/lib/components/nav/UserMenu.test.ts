@@ -32,6 +32,22 @@ describe("UserMenu", () => {
 
   afterEach(cleanup);
 
+  it("offers the admin area to admins only", async () => {
+    expect(screen.queryByRole("link", { name: "Admin" })).toBeNull();
+
+    cleanup();
+    render(UserMenu, {
+      user: { username: "marvin" },
+      destination: mainDestinations(true).after[1],
+      isAdmin: true,
+    });
+    await fireEvent.click(trigger());
+
+    expect(
+      screen.getByRole("link", { name: "Admin" }).getAttribute("href"),
+    ).toBe("/admin");
+  });
+
   it("offers Profile, Settings, the theme and sign-out", async () => {
     expect(trigger().getAttribute("aria-expanded")).toBe("true");
     expect(

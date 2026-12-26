@@ -12,11 +12,12 @@
 
   type Props = {
     user: { username?: string | null; image?: string | null } | null;
+    isAdmin: boolean;
     invitationCount: number;
     onsearch: () => void;
   };
 
-  const { user, invitationCount, onsearch }: Props = $props();
+  const { user, isAdmin, invitationCount, onsearch }: Props = $props();
 
   const destinations = $derived(mainDestinations(user !== null));
   // Only the bottom bar offers Activity to signed-out visitors
@@ -103,7 +104,7 @@
             </div>
           {:else if destination.id === "me" && user}
             <div class="border-l border-slate-200 pl-3 dark:border-slate-700">
-              <UserMenu {user} {destination} />
+              <UserMenu {user} {destination} {isAdmin} />
             </div>
           {:else}
             <a href={destination.href} class="btn btn-secondary">
