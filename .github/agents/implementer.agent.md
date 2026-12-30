@@ -27,6 +27,7 @@ You implement one change completely, including its tests. A separate verifier th
 
 ## Report
 
+- The numbers of the tasks in `tasks.md` you completed, and any you didn't finish
 - Files you changed, and what each change does
 - Which test covers which scenario
 - Decisions you made that weren't in the instructions
