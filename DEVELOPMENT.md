@@ -139,13 +139,18 @@ Start the dev server, then ask Copilot to inspect pages:
 - "What errors are showing in the console on /counters?"
 - "Click through the counter creation flow and verify it works"
 
-### Agents with Browser Access
+## Agent Workflow
 
-| Agent       | Purpose                                                                |
-| ----------- | ---------------------------------------------------------------------- |
-| `debug`     | Interactive visual debugging — navigate, screenshot, inspect, diagnose |
-| `developer` | Can browse the app during feature implementation                       |
-| `ui`        | Can verify component rendering visually                                |
-| `e2e-test`  | Writes and runs automated Playwright tests                             |
+Give changes to the `delegator` agent. In Copilot CLI, select it with `/agent delegator` or start with `copilot --agent delegator`.
 
-Use the `debug` agent (`@debug`) for focused visual debugging sessions.
+| Agent         | Role                                                                                              |
+| ------------- | ------------------------------------------------------------------------------------------------- |
+| `delegator`   | Splits the request into features, updates specs, delegates, and commits each verified feature     |
+| `implementer` | Writes the code and tests for one feature                                                         |
+| `verifier`    | Checks the result against the specs and runs lint, unit tests, `svelte-check`, and all E2E tests  |
+
+If verification fails, the implementer gets the report. After three failed rounds, the delegator stops and asks. It commits to the current branch and never pushes unless asked.
+
+The verifier runs the E2E tests against a disposable Postgres container, so Docker must be running and port 5173 must be free. Stop your dev server first.
+
+The previous specialist agents are in `.github/agents-archive/`, where Copilot doesn't load them.

@@ -391,7 +391,7 @@ test.describe("signed-in navigation", () => {
       .getByRole("link", { name: "Profile", exact: true })
       .click();
     await expect(page).toHaveURL("/me");
-    await page.getByRole("link", { name: "Admin" }).click();
+    await page.getByRole("main").getByRole("link", { name: "Admin" }).click();
     await expect(page).toHaveURL("/admin");
   });
 });

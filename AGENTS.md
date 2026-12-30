@@ -106,6 +106,11 @@ Use the following branch naming convention:
 - `refactor/extract-counter-logic`
 - `test/counter-increments`
 
+## Conventions and Specs
+
+- `CONVENTIONS.md`: rules for access control, migrations, realtime, UI, and tests. Read it before changing code.
+- `openspec/specs/`: the expected behavior of each area. Changed behavior needs an updated spec.
+
 ## When implementing features
 
 Add or update tests for the code you change, even if nobody asked.
