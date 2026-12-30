@@ -78,8 +78,12 @@ function respondOnce(status: number, body: unknown) {
   });
 }
 
-function stepDots(container: HTMLElement) {
-  return container.querySelectorAll("span.h-2\\.5").length;
+function totalSteps() {
+  return Number(
+    screen
+      .getByRole("progressbar", { name: "Creation progress" })
+      .getAttribute("max"),
+  );
 }
 
 function lastRequest() {
@@ -128,7 +132,7 @@ describe("Create page", () => {
     ).toBeNull();
 
     await fireEvent.click(screen.getByRole("button", { name: /^Counter/ }));
-    await waitForStep(/How should your counter be accessible/);
+    await waitForStep("Who can access your counter?");
 
     const notice = screen.getByRole("complementary", { name: noticeName });
     const details = notice.querySelector("details");
@@ -294,22 +298,22 @@ describe("Create page", () => {
 
   describe("owner step", () => {
     it("is skipped when the user has no teams", async () => {
-      const { container } = renderPage();
-      expect(stepDots(container)).toBe(3);
+      renderPage();
+      expect(screen.queryByRole("progressbar")).toBeNull();
 
       await fireEvent.click(screen.getByRole("button", { name: /^Counter/ }));
 
-      await waitForStep(/How should your counter be accessible/);
+      await waitForStep("Who can access your counter?");
       expect(screen.queryByText(/Who should own/)).toBeNull();
-      expect(stepDots(container)).toBe(4);
+      expect(totalSteps()).toBe(4);
     });
 
     it("appears with teams and lists them with stats when Team is picked", async () => {
-      const { container } = renderPage({ teams: [alpha] });
+      renderPage({ teams: [alpha] });
 
       await fireEvent.click(screen.getByRole("button", { name: /^Dashboard/ }));
       await waitForStep("Who should own your dashboard?");
-      expect(stepDots(container)).toBe(4);
+      expect(totalSteps()).toBe(4);
       expect(screen.queryByRole("group", { name: "Choose a team" })).toBeNull();
 
       await fireEvent.click(screen.getByRole("button", { name: /^Team/ }));
@@ -324,24 +328,24 @@ describe("Create page", () => {
 
     it("skips type and owner steps when coming from a team page, then submits teamId", async () => {
       respondOnce(201, { id: "c-new" });
-      const { container } = renderPage({
+      renderPage({
         teams: [alpha],
         preselectedType: "counter",
         search: `?type=counter&teamId=${alpha.id}`,
       });
 
       screen.getByRole("heading", {
-        name: /How should your counter be accessible/,
+        name: "Who can access your counter?",
       });
       expect(screen.queryByText(/Who should own/)).toBeNull();
-      expect(stepDots(container)).toBe(3);
+      expect(totalSteps()).toBe(3);
 
       expect(
-        screen.getByRole("button", { name: /^Private/ }).className,
-      ).toContain("ring-2");
+        screen.getByRole("button", { name: /^Private/, pressed: true }),
+      ).toBeTruthy();
       expect(
-        screen.getByRole("button", { name: /^Public/ }).className,
-      ).not.toContain("ring-2");
+        screen.getByRole("button", { name: /^Public/, pressed: false }),
+      ).toBeTruthy();
 
       await fireEvent.click(screen.getByRole("button", { name: /^Private/ }));
       await waitForStep("How should your counter change?");
@@ -365,16 +369,16 @@ describe("Create page", () => {
     });
 
     it("skips the owner step for a team dashboard from the team page", () => {
-      const { container } = renderPage({
+      renderPage({
         teams: [alpha],
         preselectedType: "dashboard",
         search: `?type=dashboard&teamId=${alpha.id}`,
       });
 
       screen.getByRole("heading", {
-        name: /How should your dashboard be accessible/,
+        name: "Who can access your dashboard?",
       });
-      expect(stepDots(container)).toBe(2);
+      expect(totalSteps()).toBe(2);
     });
 
     it("keeps the owner step when ?teamId is not one of the user's teams", () => {
@@ -397,11 +401,11 @@ describe("Create page", () => {
       await fireEvent.click(
         within(list).getByRole("button", { name: /Alpha/ }),
       );
-      await waitForStep(/How should your counter be accessible/);
+      await waitForStep("Who can access your counter?");
 
       expect(
-        screen.getByRole("button", { name: /^Private/ }).className,
-      ).toContain("ring-2");
+        screen.getByRole("button", { name: /^Private/, pressed: true }),
+      ).toBeTruthy();
     });
 
     it("keeps no default visibility for personal ownership", async () => {
@@ -410,17 +414,38 @@ describe("Create page", () => {
       await fireEvent.click(screen.getByRole("button", { name: /^Counter/ }));
       await waitForStep("Who should own your counter?");
       await fireEvent.click(screen.getByRole("button", { name: /^Me/ }));
-      await waitForStep(/How should your counter be accessible/);
+      await waitForStep("Who can access your counter?");
 
       for (const name of [/^Public/, /^Read-only/, /^Private/]) {
-        expect(screen.getByRole("button", { name }).className).not.toContain(
-          "ring-2",
-        );
+        expect(
+          screen.getByRole("button", { name, pressed: false }),
+        ).toBeTruthy();
       }
     });
   });
 
   describe("step navigation", () => {
+    it("submits dashboard access without showing settings badges", async () => {
+      renderPage();
+      await fireEvent.click(screen.getByRole("button", { name: /^Dashboard/ }));
+      expect(screen.queryByRole("button", { name: /^Read-only/ })).toBeNull();
+      await fireEvent.click(screen.getByRole("button", { name: /^Public/ }));
+      expect(screen.queryByText("Me")).toBeNull();
+      expect(screen.queryByText("Public")).toBeNull();
+      await fireEvent.input(screen.getByLabelText("Dashboard name"), {
+        target: { value: "Scores" },
+      });
+      respondOnce(201, { id: "d-new" });
+      await fireEvent.click(
+        screen.getByRole("button", { name: "Create dashboard" }),
+      );
+      await waitFor(() => expect(mockGoto).toHaveBeenCalledWith("/d/d-new"));
+      expect(lastRequest()).toEqual({
+        url: "/api/dashboards",
+        body: { title: "Scores", description: "", visibility: "public" },
+      });
+    });
+
     it("advances when the preselected owner and mode are chosen", async () => {
       renderPage({ teams: [alpha] });
       expect(screen.queryByRole("button", { name: "Continue" })).toBeNull();
@@ -429,7 +454,7 @@ describe("Create page", () => {
       await waitForStep("Who should own your counter?");
       await fireEvent.click(screen.getByRole("button", { name: /^Me/ }));
 
-      await waitForStep(/How should your counter be accessible/);
+      await waitForStep("Who can access your counter?");
       await fireEvent.click(screen.getByRole("button", { name: /^Public/ }));
       await waitForStep("How should your counter change?");
       await fireEvent.click(
@@ -442,7 +467,7 @@ describe("Create page", () => {
       renderPage();
 
       await fireEvent.click(screen.getByRole("button", { name: /^Counter/ }));
-      await waitForStep(/How should your counter be accessible/);
+      await waitForStep("Who can access your counter?");
       await fireEvent.click(screen.getByRole("button", { name: /^Public/ }));
       await waitForStep("How should your counter change?");
       expect(
@@ -452,17 +477,55 @@ describe("Create page", () => {
       ).toBe("Step 3 of 4");
 
       await fireEvent.click(screen.getByRole("button", { name: /^Back$/ }));
-      await waitForStep(/How should your counter be accessible/);
+      await waitForStep("Who can access your counter?");
+      expect(document.activeElement).toBe(
+        screen.getByRole("heading", { level: 1 }),
+      );
+      await fireEvent.click(screen.getByRole("button", { name: "Back" }));
+      screen.getByRole("button", { name: /^Counter/, pressed: true });
+      screen.getByRole("button", { name: /^Dashboard/, pressed: false });
+      screen.getByRole("button", { name: /^Team/, pressed: false });
+    });
+
+    it("keeps the draft and submits the updated mode without settings badges", async () => {
+      renderPage({
+        teams: [alpha],
+        preselectedType: "counter",
+        search: `?teamId=${alpha.id}`,
+      });
+      await fireEvent.click(screen.getByRole("button", { name: /^Private/ }));
+      await fireEvent.click(screen.getByRole("button", { name: /^Both/ }));
+      await fireEvent.input(screen.getByLabelText("Counter name"), {
+        target: { value: "Score" },
+      });
+      await fireEvent.click(screen.getByRole("button", { name: "Back" }));
+      await fireEvent.click(
+        screen.getByRole("button", { name: /^Decrement only/ }),
+      );
+      expect(screen.queryByText("Alpha")).toBeNull();
+      expect(screen.queryByText("Private")).toBeNull();
+      expect(screen.queryByText("Decrement only")).toBeNull();
+      expect(screen.getByDisplayValue("Score")).toBeTruthy();
+      expect(fetchMock).not.toHaveBeenCalled();
+      respondOnce(201, { id: "c-new" });
+      await fireEvent.click(
+        screen.getByRole("button", { name: "Create counter" }),
+      );
+      expect(lastRequest().body).toMatchObject({
+        teamId: alpha.id,
+        visibility: "private",
+        counterMode: "decrement_only",
+      });
     });
   });
 
   describe("team branch", () => {
     it("creates the team, offers invites without a way back, and finishes on the team page", async () => {
-      const { container } = renderPage();
+      renderPage();
 
       await fireEvent.click(screen.getByRole("button", { name: /^Team/ }));
       await waitForStep("Name your team");
-      expect(stepDots(container)).toBe(3);
+      expect(totalSteps()).toBe(3);
 
       await createTeam();
       expect(lastRequest()).toEqual({
@@ -515,10 +578,10 @@ describe("Create page", () => {
     });
 
     it("shows two steps when preselected and finishes without invites", async () => {
-      const { container } = renderPage({ preselectedType: "team" });
+      renderPage({ preselectedType: "team" });
 
       screen.getByRole("heading", { name: "Name your team" });
-      expect(stepDots(container)).toBe(2);
+      expect(totalSteps()).toBe(2);
 
       await createTeam("Crew");
       await fireEvent.click(screen.getByRole("button", { name: "Finish" }));

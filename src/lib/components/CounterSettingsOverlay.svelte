@@ -1,5 +1,11 @@
 <script lang="ts">
   import { tick } from "svelte";
+  import ChoiceCard from "$lib/components/ChoiceCard.svelte";
+  import "$lib/components/choice-cards.css";
+  import {
+    counterModeOptions,
+    visibilityOptions,
+  } from "$lib/components/counter-options";
   import FullscreenOverlay from "$lib/components/FullscreenOverlay.svelte";
   import Slider from "$lib/components/Slider.svelte";
   import Switch from "$lib/components/Switch.svelte";
@@ -269,57 +275,6 @@
     }
   }
 
-  const visibilityOptions: {
-    value: CounterVisibilityMode;
-    label: string;
-    icon: string;
-    desc: string;
-  }[] = [
-    {
-      value: "public",
-      label: "Public",
-      icon: "globe-outline",
-      desc: "Anyone can view and increment",
-    },
-    {
-      value: "public_readonly",
-      label: "Read-only",
-      icon: "eye-outline",
-      desc: "Anyone can view, only members can increment",
-    },
-    {
-      value: "private",
-      label: "Private",
-      icon: "lock-closed-outline",
-      desc: "Only people you invite or share the link with",
-    },
-  ];
-
-  const counterModeOptions: {
-    value: CounterMode;
-    label: string;
-    icon: string;
-    desc: string;
-  }[] = [
-    {
-      value: "increment_only",
-      label: "Increment only",
-      icon: "add-circle-outline",
-      desc: "Count up — perfect for tracking totals",
-    },
-    {
-      value: "decrement_only",
-      label: "Decrement only",
-      icon: "remove-circle-outline",
-      desc: "Count down — great for countdowns",
-    },
-    {
-      value: "both",
-      label: "Both",
-      icon: "swap-vertical-outline",
-      desc: "Count up and down freely",
-    },
-  ];
 </script>
 
 <FullscreenOverlay bind:open title="Counter Settings">
@@ -359,31 +314,16 @@
           <h3 class="text-lg font-semibold text-slate-900 dark:text-slate-100">
             Visibility
           </h3>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            {#each visibilityOptions as opt}
-              <button
-                type="button"
+          <div class="choice-cards grid gap-3">
+            {#each visibilityOptions as [kind, label, detail, icon] (kind)}
+              <ChoiceCard
+                {label}
+                {detail}
+                {icon}
+                selected={visibilityMode === kind}
                 disabled={!canEdit}
-                onclick={() => (visibilityMode = opt.value)}
-                class="flex flex-col items-center gap-3 rounded-xl border-2 p-6 transition-all
-                {!canEdit ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}
-                {visibilityMode === opt.value
-                  ? 'ring-2 ring-blue-600 dark:ring-blue-400 border-blue-600 dark:border-blue-400 bg-blue-50 dark:bg-blue-900/20'
-                  : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-600'}"
-              >
-                <ion-icon
-                  name={opt.icon}
-                  class="text-3xl text-blue-600 dark:text-blue-400"
-                ></ion-icon>
-                <span
-                  class="text-base font-semibold text-slate-900 dark:text-slate-100"
-                  >{opt.label}</span
-                >
-                <span
-                  class="text-sm text-slate-600 dark:text-slate-400 text-center"
-                  >{opt.desc}</span
-                >
-              </button>
+                onclick={() => (visibilityMode = kind)}
+              />
             {/each}
           </div>
         </section>
@@ -393,40 +333,16 @@
           <h3 class="text-lg font-semibold text-slate-900 dark:text-slate-100">
             Counter Mode
           </h3>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            {#each counterModeOptions as opt}
-              <button
-                type="button"
+          <div class="choice-cards grid gap-3">
+            {#each counterModeOptions as [mode, label, detail, icon] (mode)}
+              <ChoiceCard
+                {label}
+                {detail}
+                {icon}
+                selected={counterMode === mode}
                 disabled={!canEdit}
-                onclick={() => (counterMode = opt.value)}
-                class="flex flex-col items-center gap-3 rounded-xl border-2 p-6 transition-all
-                {!canEdit ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}
-                {counterMode === opt.value
-                  ? 'ring-2 ring-blue-600 dark:ring-blue-400 border-blue-600 dark:border-blue-400 bg-blue-50 dark:bg-blue-900/20'
-                  : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-600'}"
-              >
-                {#if opt.value === "both"}
-                  <span
-                    class="flex items-center gap-1 text-3xl text-blue-600 dark:text-blue-400"
-                  >
-                    <ion-icon name="add-circle-outline"></ion-icon>
-                    <ion-icon name="remove-circle-outline"></ion-icon>
-                  </span>
-                {:else}
-                  <ion-icon
-                    name={opt.icon}
-                    class="text-3xl text-blue-600 dark:text-blue-400"
-                  ></ion-icon>
-                {/if}
-                <span
-                  class="text-base font-semibold text-slate-900 dark:text-slate-100"
-                  >{opt.label}</span
-                >
-                <span
-                  class="text-sm text-slate-600 dark:text-slate-400 text-center"
-                  >{opt.desc}</span
-                >
-              </button>
+                onclick={() => (counterMode = mode)}
+              />
             {/each}
           </div>
         </section>
