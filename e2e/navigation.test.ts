@@ -115,8 +115,37 @@ test("the create sheet leads signed-out visitors through sign-in", async ({
   await expect(page).toHaveURL(/\/create\?type=counter$/);
   await expect(sheet).toBeHidden();
   await expect(
-    page.getByRole("heading", { name: /How should your counter be/ }),
+    page.getByRole("heading", { name: "Who can access your counter?" }),
   ).toBeVisible();
+});
+
+test("the guest creation action fits above the phone bar", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await open(page, "/create");
+  const main = page.getByRole("main");
+  for (const name of [/^Counter/, /^Public/, /^Increment only/]) {
+    await main.getByRole("button", { name }).press("Enter");
+  }
+  await expect(
+    main.getByRole("heading", { name: "Name your counter" }),
+  ).toBeFocused();
+  const name = main.getByLabel("Counter name");
+  const description = main.getByLabel("Description (optional)");
+  for (const field of [name, description]) {
+    await expect(field).toHaveCSS("border-width", "0px 0px 2px");
+    const idle = await field.evaluate((el) => getComputedStyle(el).borderBottomColor);
+    await field.focus();
+    await expect(field).not.toHaveCSS("border-bottom-color", idle);
+    await field.blur();
+    await expect(field).toHaveCSS("border-bottom-color", idle);
+  }
+  const submit = main.getByRole("button", { name: "Create counter" });
+  await expect(submit).toBeInViewport({ ratio: 1 });
+  const bar = await mainNav(page).boundingBox();
+  const button = await submit.boundingBox();
+  if (!button || !bar) throw new Error("Create button or bar is not visible");
+  expect(button.y + button.height).toBeLessThanOrEqual(bar.y);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });
 
 test("the bar stays clear of the count button", async ({ page }) => {

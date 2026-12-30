@@ -7,11 +7,11 @@ vi.stubGlobal("fetch", fetchMock);
 const { default: CounterSettingsOverlay } =
   await import("./CounterSettingsOverlay.svelte");
 
-function renderOverlay(onsave = vi.fn(), cooldownSeconds = 5) {
+function renderOverlay(onsave = vi.fn(), cooldownSeconds = 5, canEdit = true) {
   render(CounterSettingsOverlay, {
     props: {
       open: true,
-      canEdit: true,
+      canEdit,
       goals: [],
       onsave,
       counter: {
@@ -31,13 +31,46 @@ function renderOverlay(onsave = vi.fn(), cooldownSeconds = 5) {
   return { onsave };
 }
 
-describe("CounterSettingsOverlay title", () => {
+describe("CounterSettingsOverlay", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
   afterEach(() => {
     cleanup();
+  });
+
+  it("shows selected visibility and mode and saves both only on confirmation", async () => {
+    const { onsave } = renderOverlay();
+    const choice = (name: RegExp, pressed: boolean) =>
+      screen.getByRole("button", { name, pressed });
+    choice(/^Public/, true);
+    choice(/^Increment only/, true);
+
+    await fireEvent.click(choice(/^Read-only/, false));
+    await fireEvent.click(choice(/^Decrement only/, false));
+    await fireEvent.click(choice(/^Both/, false));
+    choice(/^Public/, false);
+    choice(/^Read-only/, true);
+    choice(/^Decrement only/, false);
+    choice(/^Both/, true);
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    fetchMock.mockResolvedValueOnce({ ok: true });
+    await fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(onsave).toHaveBeenCalled());
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({
+      visibility: "public_readonly",
+      counterMode: "both",
+    });
+  });
+
+  it("keeps the options visible but disabled without edit permission", () => {
+    renderOverlay(vi.fn(), 5, false);
+    for (const name of [/^Private/, /^Both/]) {
+      expect(screen.getByRole("button", { name }).hasAttribute("disabled")).toBe(true);
+    }
+    expect(screen.queryByText("Sign in to unlock")).toBeNull();
   });
 
   it("blocks blank titles and saves a valid title", async () => {

@@ -1,0 +1,40 @@
+.choice-cards {
+  --cc-surface: #fff;
+  --cc-surface-muted: #f1f3f6;
+  --cc-border-default: #e2e5eb;
+  --cc-control-line: #808b9d;
+  --cc-text-primary: #111827;
+  --cc-text-secondary: #475569;
+  --cc-text-muted: #5f6c80;
+  --cc-primary: #2563eb;
+  --cc-counter-soft: #eff6ff;
+  --cc-radius-md: 10px;
+  --cc-radius-lg: 14px;
+  --cc-shadow-color: 15 23 42;
+  --cc-shadow-xs: 0 1px 2px rgb(var(--cc-shadow-color) / 0.08);
+  --cc-shadow-sm: 0 2px 6px rgb(var(--cc-shadow-color) / 0.08);
+  --cc-fast: 150ms;
+  --cc-font: ui-sans-serif, system-ui, sans-serif;
+  --cc-body: 400 1rem/1.5 var(--cc-font);
+}
+
+html.dark .choice-cards {
+  --cc-surface: #15181e;
+  --cc-surface-muted: #20242c;
+  --cc-border-default: #2a2f39;
+  --cc-control-line: #7c889b;
+  --cc-text-primary: #f5f7fa;
+  --cc-text-secondary: #b1bac9;
+  --cc-text-muted: #98a3b5;
+  --cc-primary: #6695ff;
+  --cc-counter-soft: #162748;
+  --cc-shadow-color: 0 0 0;
+}
+
+.choice-cards .choice-empty {
+  flex-shrink: 0;
+  width: 1.125rem;
+  height: 1.125rem;
+  border: 2px solid var(--cc-control-line);
+  border-radius: 50%;
+}
