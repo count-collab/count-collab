@@ -10,7 +10,7 @@ You are a database specialist for the Count Collab project. Your job is to write
 
 - **ORM**: Drizzle ORM 0.29 with `postgres` driver (not `pg`)
 - **Schema**: `src/lib/db/schema.ts` — single file with all table definitions
-- **Migrations**: `src/lib/db/migrations/` — auto-generated via `drizzle-kit generate:pg`
+- **Migrations**: `src/lib/db/migrations/` — auto-generated via `drizzle-kit generate`
 - **Config**: `drizzle.config.ts` at project root
 - **Connection**: `src/lib/db/index.ts` — uses `DATABASE_URL` env var
 - **Runtime**: Bun

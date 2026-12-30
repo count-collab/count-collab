@@ -1,10 +1,8 @@
 {
-  "id": "4bd9c4b1-64ba-41f9-abc8-f63ede9a1409",
-  "prevId": "00000000-0000-0000-0000-000000000000",
-  "version": "5",
-  "dialect": "pg",
+  "version": "7",
+  "dialect": "postgresql",
   "tables": {
-    "counter_history": {
+    "public.counter_history": {
       "name": "counter_history",
       "schema": "",
       "columns": {
@@ -45,17 +43,24 @@
         "counter_history_counter_id_counters_id_fk": {
           "name": "counter_history_counter_id_counters_id_fk",
           "tableFrom": "counter_history",
+          "columnsFrom": [
+            "counter_id"
+          ],
           "tableTo": "counters",
-          "columnsFrom": ["counter_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {}
+      "uniqueConstraints": {},
+      "policies": {},
+      "isRLSEnabled": false,
+      "checkConstraints": {}
     },
-    "counters": {
+    "public.counters": {
       "name": "counters",
       "schema": "",
       "columns": {
@@ -110,14 +115,23 @@
       "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {}
+      "uniqueConstraints": {},
+      "policies": {},
+      "isRLSEnabled": false,
+      "checkConstraints": {}
     }
   },
   "enums": {},
   "schemas": {},
   "_meta": {
-    "columns": {},
     "schemas": {},
-    "tables": {}
-  }
+    "tables": {},
+    "columns": {}
+  },
+  "id": "4bd9c4b1-64ba-41f9-abc8-f63ede9a1409",
+  "prevId": "00000000-0000-0000-0000-000000000000",
+  "sequences": {},
+  "policies": {},
+  "views": {},
+  "roles": {}
 }

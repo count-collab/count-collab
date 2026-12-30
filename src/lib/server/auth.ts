@@ -33,7 +33,7 @@ export const {
   adapter,
   providers: [
     Google({ allowDangerousEmailAccountLinking: true }),
-    Discord,
+    Discord({ issuer: "https://discord.com" }),
     Twitch,
   ],
   session: { strategy: "database" },

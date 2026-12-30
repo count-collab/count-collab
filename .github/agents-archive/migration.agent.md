@@ -9,7 +9,7 @@ You are a database migration specialist for the Count Collab project. Your job i
 ## Project Context
 
 - **ORM**: Drizzle ORM 0.29
-- **Migration tool**: Drizzle Kit 0.20 (`drizzle-kit`)
+- **Migration tool**: Drizzle Kit 0.31 (`drizzle-kit`)
 - **Config**: `drizzle.config.ts` — schema path, output dir, Postgres driver
 - **Schema**: `src/lib/db/schema.ts` — single source of truth
 - **Migrations dir**: `src/lib/db/migrations/` — auto-generated SQL files
@@ -19,7 +19,7 @@ You are a database migration specialist for the Count Collab project. Your job i
 
 ```
 1. Modify schema in src/lib/db/schema.ts
-2. Generate migration:  bun run db:generate    (drizzle-kit generate:pg)
+2. Generate migration:  bun run db:generate    (drizzle-kit generate)
 3. Review generated SQL in src/lib/db/migrations/
 4. Apply to database:   bun run db:migrate     (runs scripts/migrate.ts — programmatic Drizzle migrator)
 ```
